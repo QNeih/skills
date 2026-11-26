@@ -37,13 +37,15 @@ only_line_commit() {
     [ "$(git -C "$remote" show --format= -U0 "$c" | grep -E '^[-+][^-+]')" = "$2" ] && echo "$c"
   done
 }
-# ticket <dir> <id> <slug> [base] [decisions]: .scratch ticket.md and handoff in <dir>, as /work writes them for a GitHub ticket (no branch line);
-# the ref is the issue in the project's code repo. Without [decisions] the file has no `## Decisions` section.
+# ticket <dir> <id> <slug> [base] [decisions]: .scratch ticket.md and handoff in <dir>, as /work writes them: the ticket header through
+# ticket-files.sh write (branch = the branch <dir> is on, none without git), then the lines /work adds below it; the ref is the issue in
+# the project's code repo. Without [decisions] the file has no `## Decisions` section.
 ticket() {
-  mkdir -p "$1/.scratch/$2-$3" "$1/.handoffs"
-  { echo "# $2: Issue ${2##*-}"; echo; echo "ref: QuinnNei/$(basename "$1")#${2##*-}"; [ -z "${4:-}" ] || echo "base: $4"
-    echo "board: github"; echo "Status: ready-for-agent"
-    [ -z "${5:-}" ] || printf '\n## Decisions\n\n%s\n' "$5"; } > "$1/.scratch/$2-$3/ticket.md"
+  local n=${2##*-} repo branch; repo=$(basename "$1"); branch=$(git -C "$1" branch --show-current 2>/dev/null)
+  bash "$REPO_DIR/skills/work/ticket-files.sh" write --root "$1" --id "$2" --slug "$3" --title "Issue $n" --ref "QuinnNei/$repo#$n" \
+    --board "https://github.com/QuinnNei/$repo/issues/$n" ${branch:+--branch "$branch"} ${4:+--base "$4"} >/dev/null
+  mkdir -p "$1/.handoffs"
+  { echo "Status: ready-for-agent"; [ -z "${5:-}" ] || printf '\n## Decisions\n\n%s\n' "$5"; } >> "$1/.scratch/$2-$3/ticket.md"
   echo "handoff $2" > "$1/.handoffs/HANDOFF-$2.md"
 }
 # board_writes: logged gh calls that change a ticket on the board
