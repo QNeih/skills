@@ -39,16 +39,28 @@ err() { echo "error: $1"; exit 1; }
 # Header property of a ticket.md, up to its first `## ` heading
 prop() { awk -v k="$2" 'NR > 1 && /^## / { exit } index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^ +/, "", v); print v; exit }' "$1"; }
 
-# Prints the header lines of file $1, or fails with the error text in $ERR
-read_header() {
+# The header properties after the title line, in the order they are printed
+HEADER_KEYS="ref branch base board"
+
+# An id or slug holds letters, digits and hyphens only; $1 names the kind
+check_name() { [[ $2 =~ ^[A-Za-z0-9-]+$ ]] || err "$1 $2 holds characters other than letters, digits and hyphens"; }
+
+# Sets TID and TITLE from the title line `# <id>: <title>` of file $1, or fails with the error text in $ERR
+title_parts() {
   local head
   [ -f "$1" ] || { ERR="ticket file $1 not found"; return 1; }
   head=$(sed -n '1s/^# //p' "$1")
   [[ $head == ?*": "?* ]] || { ERR="the first line of $1 is not '# <id>: <title>'"; return 1; }
-  echo "id: ${head%%: *}"
-  echo "title: ${head#*: }"
+  TID=${head%%: *}; TITLE=${head#*: }
+}
+
+# Prints the header lines of file $1, or fails with the error text in $ERR
+read_header() {
+  title_parts "$1" || return 1
+  echo "id: $TID"
+  echo "title: $TITLE"
   local k v
-  for k in ref branch base board; do
+  for k in $HEADER_KEYS; do
     v=$(prop "$1" "$k"); [ -z "$v" ] || echo "$k: $v"
   done
 }
@@ -73,11 +85,10 @@ branch_id() {
 
 # Prints the lines of the ticket in folder $1, and exits; $2 is the id when the folder has no ticket.md
 emit() {
-  local folder=$1 id=$2 root out
+  local folder=$1 id=$2 root
   root=$(dirname "$(dirname "$folder")")
   if [ -f "$folder/ticket.md" ]; then
-    out=$(read_header "$folder/ticket.md") || err "$ERR"
-    echo "$out"
+    read_header "$folder/ticket.md" || err "$ERR"
   else
     echo "id: $id"
   fi
@@ -98,21 +109,22 @@ folder_with_id() {
 }
 
 cmd_find() {
-  local want=${1:-} f r folder cands=() id
+  local want=${1:-} f r folder cands=()
+  [ -z "$want" ] || check_name id "$want"
   layout
   if [ -z "$want" ] && [ -n "$BRANCH" ]; then
     for r in "${ROOTS[@]}"; do
       for f in "$r"/.scratch/*/ticket.md; do
         [ "$(prop "$f" branch)" = "$BRANCH" ] || continue
-        id=$(sed -n '1s/^# \([^:]*\): .*/\1/p' "$f")
-        emit "$(dirname "$f")" "${id:-?}"
+        title_parts "$f" || err "$ERR"
+        emit "$(dirname "$f")" "$TID"
       done
     done
     want=$(branch_id "$BRANCH")
   fi
   if [ -z "$want" ] && [ -z "$GIT" ]; then
     for f in "$TOP"/.scratch/*/ticket.md; do
-      case $(prop "$f" branch) in ""|none) cands+=("$(sed -n '1s/^# \([^:]*\): .*/\1/p' "$f")") ;; esac
+      case $(prop "$f" branch) in ""|none) title_parts "$f" || err "$ERR"; cands+=("$TID") ;; esac
     done
     if [ ${#cands[@]} -eq 1 ]; then want=${cands[0]}
     elif [ ${#cands[@]} -gt 1 ]; then printf 'candidate: %s\n' "${cands[@]}"; exit 3; fi
@@ -145,8 +157,7 @@ cmd_write() {
   done
   [ -n "$id" ] && [ -n "$slug" ] && [ -n "$title" ] && [ -n "$ref" ] && [ -n "$board" ] ||
     err "write needs --id, --slug, --title, --ref and --board"
-  [[ $id =~ ^[A-Za-z0-9-]+$ ]] || err "id $id holds characters other than letters, digits and hyphens"
-  [[ $slug =~ ^[A-Za-z0-9-]+$ ]] || err "slug $slug holds characters other than letters, digits and hyphens"
+  check_name id "$id"; check_name slug "$slug"
   [[ $title != *$'\n'* ]] || err "the title holds a line break"
   layout
   [ -n "$root" ] || root=$TOP
@@ -177,11 +188,13 @@ cmd_remove() {
     case $1 in --root) root=$2 ;; *) err "unknown argument $1" ;; esac
     shift 2
   done
-  [[ $id =~ ^[A-Za-z0-9-]+$ ]] || err "id $id holds characters other than letters, digits and hyphens"
+  check_name id "$id"
   layout
   if [ -z "$root" ]; then
+    # Only the `<id>-*` part is a pattern; a root with `[` or `*` in its name stays literal
     for r in "${ROOTS[@]}"; do
-      if compgen -G "$r/.scratch/$id-*" >/dev/null || [ -e "$r/.handoffs/HANDOFF-$id.md" ]; then root=$r; break; fi
+      folder_with_id "$id" "$r" >/dev/null || [ -e "$r/.handoffs/HANDOFF-$id.md" ] || continue
+      root=$r; break
     done
   fi
   if [ -n "$root" ]; then

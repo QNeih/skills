@@ -73,10 +73,10 @@ Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktre
 
 `<ticket files dir>` holds the **ticket files**: with git, the worktree step 4 ends in (`<wt>`, or the linked worktree this session started in); without git, `<dir>`.
 
-1. Write the **ticket header**: `<slug>` is a 2–4 word kebab-case English gist of the title; `--branch` and `--base` are the step 4 branch and base, and are left out without git.
+1. Write the **ticket header**: `<slug>` is a 2–4 word kebab-case English gist of the title; `--branch` and `--base` are the step 4 branch and base, and are left out without git. Quote each text value in single quotes, a `'` inside it written `'\''`.
 
    ```bash
-   bash ${CLAUDE_SKILL_DIR}/ticket-files.sh write --root <ticket files dir> --id <id> --slug <slug> --title "<title>" --ref <ref> --board <board> [--branch <branch>] [--base <base>]
+   bash ${CLAUDE_SKILL_DIR}/ticket-files.sh write --root <ticket files dir> --id <id> --slug <slug> --title '<title>' --ref <ref> --board <board> [--branch <branch>] [--base <base>]
    ```
 
    It prints `folder:` and `ticket:`, and creates the folder `<ticket files dir>/.scratch/<id>-<slug>/` (an existing `<id>-*` folder is reused). An `error:` line → stop and show it.

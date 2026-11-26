@@ -80,6 +80,26 @@ ticket_md "$wt" SKL-5 worktree-copy feature/SKL-5 main
 expect "worktree first: folder" "$(tf "$wt" find | grep '^folder:')" "folder: $wt/.scratch/SKL-5-worktree-copy"
 rm -rf "$wt/.scratch" "$wt/.handoffs" "$app/.scratch" "$app/.handoffs"
 
+# a ticket.md in the main checkout whose branch line names the current branch (Jira-style, started there)
+ticket_md "$app" SKL-5 jira-style feature/SKL-5 main
+out=$(tf "$wt" find)
+expect "main checkout, branch line: folder" "$out" "folder: $app/.scratch/SKL-5-jira-style"
+expect "main checkout, branch line: root" "$out" "root: $app"
+rm -rf "$app/.scratch" "$app/.handoffs"
+
+# a ticket.md with an unreadable title line is an error, whichever rule reaches it
+ticket_md "$wt" SKL-5 broken feature/SKL-5 main
+printf 'no title line\nbranch: feature/SKL-5\n' > "$wt/.scratch/SKL-5-broken/ticket.md"
+out=$(tf "$wt" find); rc=$?
+grep -q "^error: the first line of .* is not '# <id>: <title>'" <<<"$out" && [ $rc -eq 1 ] && pass "find: unreadable title line is an error, exit 1" || { fail "find: unreadable title line"; echo "$out"; }
+out=$(tf "$wt" find SKL-5); rc=$?
+grep -q '^error: the first line' <<<"$out" && [ $rc -eq 1 ] && pass "find <id>: unreadable title line is an error, exit 1" || fail "find <id>: unreadable title line"
+rm -rf "$wt/.scratch" "$wt/.handoffs"
+
+# an id with a glob or slash is refused by find too
+out=$(tf "$wt" find 'SKL-*'); rc=$?
+grep -q '^error: id ' <<<"$out" && [ $rc -eq 1 ] && pass "find: a glob id is refused" || fail "find: a glob id is refused"
+
 # --- find: hand-cut branches ---
 git -C "$app" switch -q -c hotfix/ACM-12-quick
 mkdir -p "$app/.scratch/ACM-12-quick-fix"
@@ -199,6 +219,21 @@ mkdir -p "$w/.scratch/SKL-3-a" "$w/.scratch/SKL-30-b"
 tf "$w" remove "SKL-3*" 2>&1 | grep -q '^error: id ' && pass "remove: a glob is refused" || fail "remove: a glob is refused"
 tf "$w" remove SKL-3 >/dev/null
 [ -d "$w/.scratch/SKL-30-b" ] && pass "remove: SKL-3 leaves SKL-30" || fail "remove: SKL-3 leaves SKL-30"
+
+# a title with quotes, a dollar sign, a backtick and an apostrophe survives write and read
+tf "$w" write --id 11 --slug quotes --title 'Say "hi" $HOME `x` it'\''s' --ref r --board b --root "$w" >/dev/null
+expect "write then read: special characters in the title" "$(tf "$w" read "$w/.scratch/11-quotes/ticket.md" | sed -n 2p)" 'title: Say "hi" $HOME `x` it'\''s'
+
+# a root with glob characters in its name stays literal
+g="$FIX/pro[j]ect*"; mkdir -p "$g"
+ticket_md "$g" SKL-4 globbed none
+mkdir -p "$FIX/projectx/.scratch/SKL-4-decoy"
+out=$(tf "$g" remove SKL-4)
+expect "remove: root with glob characters, folder" "$out" "removed: $g/.scratch/SKL-4-globbed"
+expect "remove: root with glob characters, handoff" "$out" "removed: $g/.handoffs/HANDOFF-SKL-4.md"
+[ -d "$FIX/projectx/.scratch/SKL-4-decoy" ] && pass "remove: a root pattern does not reach another folder" || fail "remove: a root pattern does not reach another folder"
+ticket_md "$g" SKL-4 globbed none
+expect "remove: root with glob characters, explicit --root" "$(tf "$wt" remove SKL-4 --root "$g" | head -1)" "removed: $g/.scratch/SKL-4-globbed"
 
 # --- other ---
 grep -q '^error: unknown subcommand' <<<"$(tf "$FIX" nope)" && pass "unknown subcommand: error" || fail "unknown subcommand: error"

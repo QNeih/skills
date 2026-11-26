@@ -39,6 +39,7 @@ bash ${CLAUDE_SKILL_DIR}/ticket-files.sh find [<id>]
 Its lines: `id:`, `ref:`, `branch:`, `base:`, `board:` and `title:` (the ticket header), `root:` (where the files were found: step 10 deletes them there), `folder:`, `ticket:` (the `ticket.md`) and `handoff:`.
 
 - `id:` with no `ticket:` line (hand-cut branch, no files) → the id is the ticket's and also its ref; the board is the lookup's.
+- An `error:` line (exit 1) → stop and show its message.
 - `id: none` → no ticket. With git: the PR goes out without one, no board move, no ticket files deleted. Say so. Without git: stop and print this line as is: `Nothing to send: no ticket in <dir>/.scratch.`
 - `candidate:` lines (exit 3, no git only) → keep the ones whose ticket is `In Progress` on their board (GitHub: `bash ${CLAUDE_SKILL_DIR}/tickets.sh show <n>` prints `status`); exactly one → run `find` again with its id, otherwise list them and ask.
 
