@@ -64,6 +64,8 @@ t=$(ls "$wt"/.scratch/2-*/ticket.md 2>/dev/null | head -1)
 [ -n "$t" ] && pass "ticket.md in the session's worktree, folder 2-<slug>" || { fail "ticket.md in the session's worktree, folder 2-<slug>"; find "$FIX" \( -name ticket.md -o -name 'HANDOFF-*' \) -not -path '*/.claude/skills/*'; }
 expect "ticket.md: branch" "$(cat "$t" 2>/dev/null)" "branch: bugfix/2"
 expect "ticket.md: ref" "$(cat "$t" 2>/dev/null)" "ref: QuinnNei/acme#2"
+expect "ticket.md: board is the issue link" "$(cat "$t" 2>/dev/null)" "board: https://github.com/QuinnNei/acme/issues/2"
+expect "ticket.md: header read back by ticket-files.sh" "$(bash "$REPO_DIR/skills/work/ticket-files.sh" read "$t" 2>&1 | grep -E '^(id|branch|base):' | tr '\n' ' ')" "id: 2 branch: bugfix/2 base: develop "
 grep -q 'The login button does nothing on Safari 18' "$t" 2>/dev/null && pass "ticket.md: body" || fail "ticket.md: body"
 grep -q 'Reproduced on Safari 18.2 only' "$t" 2>/dev/null && grep -q 'maria' "$t" && pass "ticket.md: comment with author" || fail "ticket.md: comment with author"
 [ ! -e "$acme/.scratch" ] && pass "nothing in the main checkout's .scratch" || fail "nothing in the main checkout's .scratch"

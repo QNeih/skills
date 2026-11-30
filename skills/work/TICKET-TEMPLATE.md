@@ -1,14 +1,9 @@
 # `ticket.md` template
 
-The imported ticket is a local-tracker **issue**: header lines at the top, conversation under `## Comments`. Agent-written sections come first; tracker content below them is verbatim. The board's file says which lines and sections apply.
+The imported ticket is a local-tracker **issue**: the **ticket header** at the top, conversation under `## Comments`. `ticket-files.sh write` writes the ticket header (see its comment for the lines); the agent adds everything below it from this template. Agent-written sections come first; tracker content below them is verbatim. The board's file says which lines and sections apply.
 
 ```markdown
-# <id>: <ticket title, verbatim>
-
-ref: <ticket ref>
-branch: <branch>                     ← no git: none
-base: <base>                         ← git only
-board: <board file path, or the ticket's link on the tracker>
+<ticket header: written by `ticket-files.sh write`>
 Type: <type> · Priority: <priority> · Tracker status: <status>
 Context: [<name>](../../docs/contexts/<name>.context.md)   ← only if CONTEXT-MAP.md exists
 Status: <triage role>

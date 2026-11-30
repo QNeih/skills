@@ -37,7 +37,7 @@ Fetch the item by its id. Not found → stop: "<ref> not found on <board>".
 
 ## Import
 
-- Title: the item title. `ref:` the ref. `board:` the item's link.
+- Ticket header values: `--title` the item title, `--ref` the ref, `--board` the item's link.
 - `Type:`, `Priority:`, `Tracker status:` from the item, each only if the tool has it.
 - `## Description`: verbatim, as markdown.
 - `## Attachments`: only when the connector can download them, into `<folder>/attachments`; look at each as for Jira (`${CLAUDE_SKILL_DIR}/JIRA.md` › Import, step 3). Else one line per attachment: "skipped: `<name>`, tracker only".

@@ -73,11 +73,16 @@ Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktre
 
 `<ticket files dir>` holds the **ticket files**: with git, the worktree step 4 ends in (`<wt>`, or the linked worktree this session started in); without git, `<dir>`.
 
-Folder: `<ticket files dir>/.scratch/<id>-<slug>/`, `<slug>` a 2–4 word kebab-case English gist of the title. A folder starting with `<id>-` exists → reuse it.
+1. Write the **ticket header**: `<slug>` is a 2–4 word kebab-case English gist of the title; `--branch` and `--base` are the step 4 branch and base, and are left out without git. Quote each text value in single quotes, a `'` inside it written `'\''`.
 
-Write `ticket.md` there from `${CLAUDE_SKILL_DIR}/TICKET-TEMPLATE.md`, filled as the board file's **Import** says. `<dir>/CONTEXT-MAP.md` exists → name the contexts the ticket touches and write the agent sections in their glossary terms. Leave `Status:` and `Next:` for step 6.
+   ```bash
+   bash ${CLAUDE_SKILL_DIR}/ticket-files.sh write --root <ticket files dir> --id <id> --slug <slug> --title '<title>' --ref <ref> --board <board> [--branch <branch>] [--base <base>]
+   ```
 
-**Done when:** `ticket.md` has the title, `ref:`, `branch:`, `board:` and the ticket's full text, with every comment and attachment the board file's **Import** asks for.
+   It prints `folder:` and `ticket:`, and creates the folder `<ticket files dir>/.scratch/<id>-<slug>/` (an existing `<id>-*` folder is reused). An `error:` line → stop and show it.
+2. Add the rest of `ticket.md` below its header with Edit, from `${CLAUDE_SKILL_DIR}/TICKET-TEMPLATE.md`, filled as the board file's **Import** says. The header lines stay as the script wrote them. `<dir>/CONTEXT-MAP.md` exists → name the contexts the ticket touches and write the agent sections in their glossary terms. Leave `Status:` and `Next:` for step 6.
+
+**Done when:** `ticket-files.sh write` printed its `ticket:` line, and `ticket.md` below the header has the ticket's full text, with every comment and attachment the board file's **Import** asks for.
 
 ## 6. Route
 

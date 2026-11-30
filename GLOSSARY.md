@@ -44,6 +44,10 @@ _Avoid_: stale worktree, dead worktree
 A ticket's local working state: its `.scratch/<id>-<slug>/` folder with `ticket.md`, and its handoff. They live in its ticket worktree, or in the project folder when there is no git, and go away when the ticket ships or closes.
 _Avoid_: scratch state, ticket notes
 
+**Ticket header**:
+The top of a ticket's `ticket.md` that scripts and skills read: the title line with the ticket's id, then its ref, branch, base and board link. Everything below it is text for the agent.
+_Avoid_: front matter, metadata, ticket head
+
 **Could not fix**:
 Something a session could not fix or do, always reported with its cause as a line of the session's report.
 _Avoid_: still open, known issue

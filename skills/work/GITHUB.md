@@ -33,7 +33,7 @@ No assignee.
 
 ## Import
 
-- Title: the issue title. `ref:` the ref. `board:` `https://github.com/<repo>/issues/<n>`.
+- Ticket header values: `--title` the issue title, `--ref` the ref, `--board` `https://github.com/<repo>/issues/<n>`.
 - `Type:` bug, hotfix or feature, as for the branch name; `Tracker status:` the Project's `status`; no priority.
 - `## Description`: `body`, verbatim.
 - `## Attachments`: inline images stay links; no downloads.

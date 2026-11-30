@@ -11,7 +11,7 @@
 # Every line of the section must hold the labels `Why:` and `Rejected:`.
 # A note of the same ticket already in that folder (` <id> ` in its name) is overwritten.
 # Prints `note: <path>`; `note: none` plus `reason:` when there is nothing to write (exit 0);
-# `error: <cause>` when an argument is wrong, the title line is not `# <id>: <title>`, the
+# `error: <cause>` when an argument is wrong, the ticket header is unreadable (`ticket-files.sh read`), the
 # vault or the project page is missing, or a line of the section lacks a label: the error
 # names the first such line, and no note is written (exit 1).
 # --check only reads the section, without a vault or project, and writes nothing. It prints
@@ -64,11 +64,11 @@ for p in "$VAULT"/wiki/projects/*.md; do
 done
 [ -n "$name" ] || err "no project page matches $project in $VAULT/wiki/projects"
 
-# Title line `# <id>: <title>`
-head=$(sed -n '1s/^# //p' "$ticket")
-[[ $head == ?*": "?* ]] || err "the first line of $ticket is not '# <id>: <title>'"
-id=${head%%: *} title=${head#*: }
-ref=$(sed -n 's/^ref: //p' "$ticket" | head -1)
+# The ticket header, through the one script that knows its format
+header=$(bash "$(dirname "$0")/ticket-files.sh" read "$ticket") || err "${header#error: }"
+id=$(sed -n 's/^id: //p' <<<"$header") title=$(sed -n 's/^title: //p' <<<"$header")
+ref=$(sed -n 's/^ref: //p' <<<"$header")
+head="$id: $title"
 
 [ -z "$close" ] || decisions=$(printf '%s\n%s' "$decisions" "- Closed without code. Why: ${close%.}. Rejected: none." | sed '/^$/d')
 
