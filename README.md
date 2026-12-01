@@ -1,7 +1,15 @@
 # skills
 
-My Claude Code skills. Per ticket I type two commands, `/work` and `/send`;
-everything in between runs on its own and stops only where I have to decide.
+My Claude Code skills.
+
+Tickets of projects on a GitHub board are done by the Factory in the
+[dashboard](https://github.com/QNeih/dashboard): I start a ticket there, answer a
+question when one comes up, and merge the pull request. The dashboard also sets up a new
+project, starts a project and adds a ticket in code, without a session.
+
+Projects on a Jira board or on Azure DevOps keep the flow of these skills: per ticket I
+type two commands, `/work` and `/send`; everything in between runs on its own and stops
+only where I have to decide. `/send` opens the pull request and merges nothing.
 
     /dashboard          full-screen, keyboard-driven: next tickets, ticket workflow, session tree
     /start-project      start the project's servers and containers, open it in the browser
@@ -16,8 +24,13 @@ Built on Matt Pocock's skills (separate install): `/work`, `/build` and `/send`
 hand off to his `to-spec`, `to-tickets`, `implement-spec`, `implement`, `wayfinder`,
 `grill-with-docs`, `diagnosing-bugs`, `code-review` and `resolving-merge-conflicts`;
 `/new-project` offers his `to-spec` and `wayfinder` for an empty project.
+`to-spec`, `to-tickets`, `implement-spec`, `implement` and `grill-with-docs` are no
+longer linked under `~/.claude/skills`, so they are not commands of their own: `/work`
+and `/build` read them from `~/.agents/skills/`.
 
 ## Workflow
+
+The flow of the skills, as Jira and Azure DevOps projects use it.
 
 Blue: a command I type. Yellow: a point where the flow stops for my decision.
 Grey: Matt Pocock's skills. Everything else runs on its own.

@@ -6,7 +6,7 @@ argument-hint: "[spec, map or ticket path, or an idea]"
 
 # Build
 
-`/build` runs Matt Pocock's `to-spec` → `to-tickets` → `implement-spec` in this session and ends on the integration branch, ready for `/send`. **Load** a Pocock skill = read `~/.claude/skills/<name>/SKILL.md` and follow it (they set `disable-model-invocation`, so the Skill tool can't start them). Not installed → stop and name `npx skills add mattpocock/skills`.
+`/build` runs Matt Pocock's `to-spec` → `to-tickets` → `implement-spec` in this session and ends on the integration branch, ready for `/send`. **Load** a Pocock skill = read `~/.agents/skills/<name>/SKILL.md` and follow it (they set `disable-model-invocation`, so the Skill tool can't start them). Not installed → stop and name `npx skills add mattpocock/skills`.
 
 The only gates are the ones inside those skills: to-spec's seam check and to-tickets' breakdown approval. Approving the breakdown starts the build; go straight on.
 
