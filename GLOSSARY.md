@@ -57,7 +57,7 @@ Ending a ticket without code, for example because it turned out already fixed or
 _Avoid_: cancel, abandon, drop
 
 **Send mode**:
-What one `/send` run does, decided once by its preflight script from the state of the folder: `pr` (push and open or reuse a PR), `push-only` (the host takes no PR), `close`, `no-git` (a project folder without git), or `nothing` (no ticket and nothing on the branch).
+What one `/send` run does, as the last run of its preflight script reads it from the state of the folder: `pr` (push and open or reuse a PR), `push-only` (the host takes no PR), `close`, `no-git` (a project folder without git), or `nothing` (no ticket and nothing on the branch).
 _Avoid_: route, path, send type
 
 **Landed**:
