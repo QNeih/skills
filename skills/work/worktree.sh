@@ -125,7 +125,7 @@ merged_pr() {
 # sessions_ok=0 when they can't be read. A background session has no claude on its PATH.
 read_sessions() {
   local claude raw
-  claude=$(command -v claude || echo "$HOME/.local/bin/claude")
+  claude=$(bash "$(dirname "$0")/find-claude.sh")
   sessions_ok=0; sessions=
   if raw=$(cd "$dir" && "$claude" agents --json --all --cwd "$dir" 2>/dev/null) &&
      jq -e 'type == "array"' <<<"$raw" >/dev/null 2>&1; then
