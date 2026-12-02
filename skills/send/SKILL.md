@@ -72,7 +72,7 @@ It fetches `origin` and prints the facts the later steps read:
 - `change:` lines → the **change set**. `commit:` lines → the **branch commits**, pushed or not.
 - An `error:` line (exit 1) → stop and show it. It names `cannot open '.git/FETCH_HEAD'` → rerun the call unsandboxed.
 
-Its last line, `mode:`, is the send's mode. It holds for the whole send, whatever a later command prints. Each mode's steps, in order:
+Its last line, `mode:`, is the send's mode. It holds whatever a later command prints; only a new run of this script replaces it, and two places call for one: a run file restored in full (above), and a rebase that leaves nothing on the branch (step 5). Each mode's steps, in order:
 
 - `pr` → steps 3–11.
 - `push-only` → steps 3–6, then 11. The host takes no PR, so no `gh` call is made, and the branch, the ticket and its files stay as they are.
@@ -131,7 +131,7 @@ In this order. A lint or test run that exits non-zero is a breaking leftover: fi
 
 - Conflict → resolve it with the Skill tool `resolving-merge-conflicts`. A hunk that `ticket.md` and both sides leave undecided → `git rebase --abort`, stop and name the conflicting files.
 - It fails for another reason → stop and show the output.
-- `git rev-list origin/<base>..HEAD` prints nothing afterwards (`<base>` already holds every change) → the branch has nothing on it: run step 2's script again and follow its new mode.
+- `git rev-list origin/<base>..HEAD` prints nothing afterwards (`<base>` already holds every change) → the branch has nothing on it: run step 2's script again. Its mode (`close` or `nothing`) replaces the earlier one, as step 2 says.
 
 **Lint**
 
@@ -228,7 +228,7 @@ For a landed send (step 2).
      bash ${CLAUDE_SKILL_DIR}/worktree.sh finish --branch <branch> --base <base> [--id <id>] [--root <root>] [--close]
      ```
 
-     `--branch` is step 1's `<branch>`, always passed: a merge on send in the main checkout has already switched to `<base>` and deleted `<branch>`, and the script then skips that part and does the rest. `--id` with a ticket; `--root` the `root:` line of step 1's `find`, when it printed one; `--close` on a close. It fetches `origin` and checks that `origin`, or a merged PR, holds every commit of `<branch>`. Then it leaves and deletes `<branch>` (on a close, on `origin` too), deletes the stale session branches, fast-forwards the base branches, deletes the ticket's files and removes the ticket worktree. Its lines go into the report (step 11):
+     `--branch` is step 2's `<branch>`, always passed: a merge on send in the main checkout has already switched to `<base>` and deleted `<branch>`, and the script then skips that part and does the rest. `--id` with a ticket; `--root` the `root:` line of step 1's `find`, when it printed one; `--close` on a close. It fetches `origin` and checks that `origin`, or a merged PR, holds every commit of `<branch>`. Then it leaves and deletes `<branch>` (on a close, on `origin` too), deletes the stale session branches, fast-forwards the base branches, deletes the ticket's files and removes the ticket worktree. Its lines go into the report (step 11):
      - `head:`, `removed:` and `updated:` lines → what it did. `removed: <dir>/.claude/worktrees/<id>` → that folder is gone: every later command runs from `<dir>`.
      - `kept: <what> — <reason>` → it stays, for that reason. `could not …` as the reason → report it as could not fix.
      - `claude rm <session id> — <path>` → a background session works in the ticket worktree (this one, when it was started with `claude --bg -w <id>`), so the worktree goes with the session: report the command `claude rm <session id>` for Quinn to run (dashboard: `a a`). `uncommitted:` lines beside it → name those files too: `claude rm` refuses while they exist.
