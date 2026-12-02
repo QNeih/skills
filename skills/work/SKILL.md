@@ -27,7 +27,7 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 - Follow `${CLAUDE_SKILL_DIR}/BOARD.md` to get the board (no board yet → it asks the board question), then read the board's file.
 - `<dir>` is the `dir:` line: the main checkout, or the project folder without git. **Git** means `git rev-parse` succeeds in the project folder; without git, skip every git step and write no branch anywhere.
 - With git, prune the project's **finished worktrees**:
-  - Run `bash ${CLAUDE_SKILL_DIR}/prune-worktrees.sh` from the same folder.
+  - Run `bash ${CLAUDE_SKILL_DIR}/worktree.sh prune` from the same folder.
   - Print its output to Quinn: one line per worktree, removed or kept with the reason.
   - Pass every `claude rm <id> — <path>` line on to Quinn as a command to run: that worktree is finished, and the command removes it with its session.
   - A non-zero exit → report it as could not fix, with the output, and go on.
@@ -56,18 +56,27 @@ The board file's **Claim**.
 
 Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktrees/<id>`, the folder the dashboard's `claude --bg -w <id>` also uses, so tickets can run in parallel. The main checkout's branch is never changed.
 
-1. Branch name and `<base>` from the board file's **Branch**. `origin` exists → `git fetch origin` (`cannot open '.git/FETCH_HEAD'` → rerun unsandboxed). `<start point>`: `origin/<base>` when it exists, else `<base>`; neither → stop and ask.
-2. Where this session works (`git rev-parse --show-toplevel`).
-   - `<wt>` → stay. This session started in the worktree: it runs every git command and all route work right there, as one plain command per call: no `git -C <dir>` to the main checkout, no `&&`, `;` or pipe.
-   - Another ticket's worktree (`<dir>/.claude/worktrees/<other id>`) → stop: ask Quinn to start this ticket in its own session.
-   - Any other linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`) → stay: it is this session's own, and the `<wt>` rule above applies.
-   - The main checkout → `<wt>` missing: `git -C <dir> worktree add <wt> -b <branch> <start point>` (branch exists → `git -C <dir> worktree add <wt> <branch>`, and say so). Then `cd <wt>`. From here on the ticket's code work happens in `<wt>`: commands as `cd <wt> && …` or `git -C <wt> …`, file edits by absolute path under `<wt>`. `<dir>` stays the main checkout; the **ticket files** go in `<wt>` too (step 5). No EnterWorktree: it would make the main checkout read-only for this session.
-3. `git status --porcelain --untracked-files=no` prints anything → stop and ask: stash, commit, or discard.
-4. `git branch --show-current` is not `<branch>` (a worktree the dashboard made is on `worktree-<id>`) → `git checkout -b <branch> <start point>`; branch exists → `git checkout <branch>` and say so. The branch it left is `worktree-<id>` → delete it: `git rev-list -1 worktree-<id> --not <branch> --remotes` prints nothing (no commit of its own) → `git branch -D worktree-<id>`; prints a commit → keep it and report it as could not fix, with its cause.
-5. With an origin → `git push -u origin HEAD`.
-6. Note the branch on the board, as the board file's **Branch** says.
+1. Branch name and `<base>` from the board file's **Branch**.
+2. From the folder this session works in, as one plain command:
 
-**Done when:** this session works in `<wt>` (or the linked worktree it started in), `git branch --show-current` prints the branch (tracking `origin` when there is one), the main checkout's branch is unchanged, no `worktree-<id>` branch is left (or it is reported as could not fix), and the board shows the branch if the board file notes branches.
+   ```bash
+   bash ${CLAUDE_SKILL_DIR}/worktree.sh ensure --id <id> --branch <branch> --base <base>
+   ```
+
+   It fetches `origin`, adds `<wt>` when this session is in the main checkout, cuts `<branch>` from `origin/<base>` (else the local `<base>`) or checks out the existing one, deletes the `worktree-<id>` branch a dashboard-made worktree started on, and pushes the branch. Its lines:
+   - `worktree: <path>`, the last line → the folder the ticket's work happens in.
+     - The folder this session started in (`<wt>`, or a linked worktree of its own) → stay. This session runs every git command and all route work right there, as one plain command per call: no `git -C <dir>` to the main checkout, no `&&`, `;` or pipe.
+     - Else this session started in the main checkout → `cd <path>`. From here on the ticket's code work happens in `<wt>`: commands as `cd <wt> && …` or `git -C <wt> …`, file edits by absolute path under `<wt>`. `<dir>` stays the main checkout; the **ticket files** go in `<wt>` too (step 5). No EnterWorktree: it would make the main checkout read-only for this session.
+   - `reused: branch <branch>` → the branch existed already; say so.
+   - `kept: branch worktree-<id> — <reason>` → report it as could not fix, with that reason.
+   - A last line `stop: <reason>` (exit 3) → nothing is cut; stop and ask Quinn:
+     - no start point → which base to cut from
+     - another ticket's worktree → to start this ticket in its own session
+     - uncommitted changes (one `uncommitted:` line per file) → stash, commit, or discard
+   - An `error: <cause>` line → stop and show it. It names `cannot open '.git/FETCH_HEAD'` → rerun the call unsandboxed.
+3. Note the branch on the board, as the board file's **Branch** says.
+
+**Done when:** the script printed its `worktree:` line and this session works in that folder, a kept `worktree-<id>` branch is reported as could not fix, and the board shows the branch if the board file notes branches.
 
 ## 5. Import
 

@@ -94,6 +94,23 @@ gh_seq() {
 # gh_calls: the logged calls in order; a call takes one line, more when an argument has line breaks
 gh_calls() { cat "$GH_LOG"; }
 
+# --- Stand-in claude (the session list) ---
+# fixture_claude: a fake claude first on PATH. `agents` prints the file $CLAUDE_AGENTS (a JSON
+# list of sessions, empty at first), or fails while $CLAUDE_FAIL is set; each call's arguments go
+# to $CLAUDE_LOG. Needs fixture_new first.
+fixture_claude() {
+  export CLAUDE_AGENTS="$FIX/agents.json" CLAUDE_LOG="$FIX/claude.log"
+  mkdir -p "$FIX/bin"; echo '[]' > "$CLAUDE_AGENTS"; : > "$CLAUDE_LOG"
+  cat > "$FIX/bin/claude" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >> "$CLAUDE_LOG"
+[ -z "${CLAUDE_FAIL:-}" ] || { echo "no sessions" >&2; exit 1; }
+cat "$CLAUDE_AGENTS"
+SH
+  chmod +x "$FIX/bin/claude"
+  case ":$PATH:" in *":$FIX/bin:"*) ;; *) export PATH="$FIX/bin:$PATH" ;; esac
+}
+
 # fixture_settings <checkout> [settings line...]: <checkout>/.claude/project.md with the lines
 # as front matter, committed when <checkout> is a git repo
 fixture_settings() {

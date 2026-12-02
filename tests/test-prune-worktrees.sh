@@ -1,22 +1,13 @@
 #!/usr/bin/env bash
-# work/prune-worktrees.sh: which worktrees of a fixture checkout it removes, with their local
+# work/worktree.sh prune: which worktrees of a fixture checkout it removes, with their local
 # branches, and which it lists and leaves alone. Stand-ins: gh (merged PRs) and claude (sessions),
 # so no real worktree, PR or session is read or changed.
 . "$(dirname "$0")/lib.sh"
-fixture_new; fixture_gh
-prune() { bash "$REPO_DIR/skills/work/prune-worktrees.sh" "$@"; }
+fixture_new; fixture_gh; fixture_claude
+prune() { bash "$REPO_DIR/skills/work/worktree.sh" prune "$@"; }
 
 # A gh that fails, for PATH="$FIX/failbin:$PATH"
 mkdir -p "$FIX/failbin"; printf '#!/usr/bin/env bash\necho "gh: not logged in" >&2; exit 1\n' > "$FIX/failbin/gh"; chmod +x "$FIX/failbin/gh"
-# Stand-in claude: `agents` prints $CLAUDE_AGENTS, or fails when $CLAUDE_FAIL is set; logs each call
-export CLAUDE_AGENTS="$FIX/agents.json" CLAUDE_LOG="$FIX/claude.log"; echo '[]' > "$CLAUDE_AGENTS"; : > "$CLAUDE_LOG"
-cat > "$FIX/bin/claude" <<'SH'
-#!/usr/bin/env bash
-echo "$*" >> "$CLAUDE_LOG"
-[ -z "${CLAUDE_FAIL:-}" ] || { echo "no sessions" >&2; exit 1; }
-cat "$CLAUDE_AGENTS"
-SH
-chmod +x "$FIX/bin/claude"
 g() { git -c user.name=t -c user.email=t@acme.test "$@"; }
 
 # new_checkout <name> <origin dir>: checkout with an origin holding main and a .gitignore.
@@ -188,8 +179,11 @@ expect "no origin: kept" "$(cd "$c" && prune)" "kept: $w/x — not finished"
 
 out=$(cd "$FIX" && prune 2>&1); rc=$?
 [ $rc -eq 1 ] && pass "no git checkout: exit 1" || fail "no git checkout: exit 1, got $rc"
-expect "no git checkout: named" "$out" "prune-worktrees.sh: $FIX is not in a git checkout"
+expect "no git checkout: named" "$out" "error: $FIX is not in a git checkout"
 out=$(cd "$c" && prune --force 2>&1); rc=$?
 [ $rc -eq 1 ] && [ -d "$w/x" ] && pass "unknown option: exit 1, nothing removed" || fail "unknown option: exit 1, nothing removed"
+
+# The old entry point prunes the same way
+expect "prune-worktrees.sh: same lines" "$(cd "$c" && bash "$REPO_DIR/skills/work/prune-worktrees.sh" --dry-run)" "kept: $w/x — not finished"
 
 done_testing
