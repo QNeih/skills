@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Give a project a wiki — a private repo of shared knowledge inside the brain — and schedule the daily tasks that feed it, creating only what's missing.
+description: Give a project a wiki — a private repo of shared knowledge inside the brain — and schedule the daily wiki task that feeds it, creating only what's missing.
 argument-hint: "<project> [repo name]"
 disable-model-invocation: true
 ---
