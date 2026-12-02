@@ -19,6 +19,7 @@ only where I have to decide. `/send` opens the pull request and merges nothing.
     /work KEY           claim the ticket, pick a route (fix, grill, build, wayfinder), start it
     /build              spec → tickets → test-first build in subagents → review
     /send               commit, fix leftovers, rebase, lint, test, push, open the PR, file follow-up tickets, move the board card
+    /apply [COMPANY]    prepare one job application from the job-pipeline sheet: tailored CV, letter, review; mark it Applied once I sent it
 
 Built on Matt Pocock's skills (separate install): `/work`, `/build` and `/send`
 hand off to his `to-spec`, `to-tickets`, `implement-spec`, `implement`, `wayfinder`,
@@ -102,6 +103,12 @@ flowchart TD
     decision -. "read by the daily wiki task" .-> wikitasks
     decision --> cleanup["Stop the ticket's dev servers;<br/>delete branch, worktree,<br/>.scratch and .handoffs"]
 
+    apply(["/apply"]):::cmd --> posting["Pick the sheet row,<br/>read the posting"] --> fit{"Core needs<br/>in my facts?"}
+    fit -- "no" --> skip{"Mark Skipped?"}:::gate
+    fit -- "yes" --> tailor["Tailor the CV, write the letter,<br/>build the PDFs"] --> reviewer["Reviewer checks both against<br/>facts, tailoring rules, posting"]
+    reviewer --> fixes{"Apply the fixes?"}:::gate --> handoff["PDFs to me, apply channel,<br/>salary expectation, NOTES.md"]
+    handoff --> applied{"Applied?"}:::gate --> markapplied["Row found anew, set Applied,<br/>read back"]
+
     classDef cmd fill:#2563eb,stroke:#1e40af,color:#fff
     classDef gate fill:#facc15,stroke:#a16207,color:#000
     classDef pocock fill:#6b7280,stroke:#374151,color:#fff
@@ -121,6 +128,7 @@ flowchart TD
 | | `dependabot-review` | Checks every open Dependabot PR in parallel: does it break the build, could it change behaviour. | GitHub |
 | **Setup and misc** | `new-project` | Sets up a project: folder and git, code repo, board, sidebar group. Creates only what's missing. The board follows the code host: a GitHub Project when the code is on GitHub, with a suggested key to confirm; for another host it asks for that tracker's link. An existing board stays. Offers `to-spec` or `wayfinder` for an empty project, and `/wiki` when the brain is a git repo. | GitHub, repo, vault |
 | | `wiki` | Gives a project a wiki: a private repo of shared pages inside the brain, fed once a day from the project's notes. Schedules the wiki task and checks the brain sync hook. Creates only what's missing. | vault, GitHub |
+| **Job search** | `apply` | Prepares one job from my job-pipeline sheet (the best "To apply" row, or the company I name) so I only review and send: reads the posting, tailors the CV from the CV repo's facts, writes the message and cover letter, has a reviewer check both against the facts and the posting, and sends me the PDFs with the apply channel and a salary expectation. A posting whose core needs are not in my facts stops with a skip recommendation. After I say I applied, it marks the row Applied, finding the row anew before every write. | Google Sheets, browser, CV repo |
 | | `cv-update` | Weekly: checks my GitHub PRs and `/teach` lessons against my CV and asks before editing it. | GitHub |
 
 ## Install
