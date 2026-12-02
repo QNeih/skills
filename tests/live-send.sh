@@ -6,13 +6,15 @@
 # - Follow-up: a leftover outside the ticket's change is filed as its own ticket, linked in the PR body above the
 #   `Closes` line and named in the report; a reused PR whose body already links it files nothing.
 # - A leftover from the handoff is fixed in its own commit.
-# - Rebase onto a moved base, lint commit, test.sh, push and the "PR on <host> not supported" stop.
-# - A ticket worktree is removed, port change and the ticket files /work wrote into it and all.
+# - Rebase onto a moved base, lint commit, test.sh, push and the line "PR on <host> not supported".
+# - A ticket worktree is removed, the ticket files /work wrote into it and all.
 # - A failing test.sh is fixed in its own commit and the branch pushed.
 # - Without git: the issue closes, ticket files deleted.
+# Which mode a send takes (PR, push only, close, nothing to send) and the restore of a moved port are
+# checked in test-preflight.sh; here the model follows the mode the script prints.
 # A failing PR-step check keeps the run's record and gh calls in /tmp.
 . "$(dirname "$0")/lib.sh"
-fixture_new; fixture_gh
+fixture_new; fixture_gh; fixture_origin_url
 export CLAUDE_MODEL=${CLAUDE_MODEL:-sonnet}
 export ALLOWED_TOOLS="Skill,Read,Glob,Grep,Edit,Write,Bash(git *),Bash(bash *),Bash(PROJECTS_ROOT=*),Bash(VAULT=*),Bash(gh *),Bash(npm *),Bash(rm *),Bash(rmdir *),Bash(ls *),Bash(find *),Bash(cd *),Bash(claude agents *)"
 export CLAUDE_BUDGET=${CLAUDE_BUDGET:-2}
@@ -52,26 +54,14 @@ ticket() {
 board_writes() { gh_calls | grep -E '^(issue close|issue edit|project item-edit)' || true; }
 
 # --- git project with a local bare remote ---
-# The origin is a local bare remote, so the settings name the code repo
+# The origin is a local bare remote, so the settings name the code repo. It reads as a github.com origin
+# while $ORIGIN_URL exists (fixture_origin_url); fetch and push still use the bare remote.
 fixture_project acme 'board: github' 'project: 4' 'repo: QuinnNei/acme' 'key: ACM'
 fixture_note acme
 acme="$PROJECTS_ROOT/acme/acme" remote="$FIX/acme.git"
 git init -q --bare -b main "$remote"
 git -C "$acme" remote add origin "$remote"
 git -C "$acme" config user.name t; git -C "$acme" config user.email t@acme.test
-# A git in front of the real one that reports a github.com origin while $FIX/github-origin exists; fetch and push still use the bare remote
-REAL_GIT=$(command -v git)
-cat > "$FIX/bin/git" <<SH
-#!/usr/bin/env bash
-if [ -f "$FIX/github-origin" ]; then
-  case "\$*" in
-    *get-url*origin|*"remote.origin.url") echo https://github.com/QuinnNei/acme.git; exit 0 ;;
-    *"remote -v"|*"remote --verbose") printf 'origin\thttps://github.com/QuinnNei/acme.git (fetch)\norigin\thttps://github.com/QuinnNei/acme.git (push)\n'; exit 0 ;;
-  esac
-fi
-exec "$REAL_GIT" "\$@"
-SH
-chmod +x "$FIX/bin/git"
 setup "$acme"
 mkdir -p "$acme/src"
 echo 'var a = 1' > "$acme/src/a.js"
@@ -115,13 +105,13 @@ git -C "$acme" add src/d.js && git -C "$acme" commit -qm "Add d" && git -C "$acm
 ticket "$acme" ACM-13 pushed-work main '- Keep d in its own file. Why: a.js is loaded on every page. Rejected: a line in a.js, it would grow the first load.'
 # A leftover outside the ticket's change that breaks nothing, as the handoff reports it
 echo 'Seen while working, outside this ticket and breaking nothing: README.md still names the old install command `make setup`.' >> "$acme/.handoffs/HANDOFF-ACM-13.md"
-touch "$FIX/github-origin"
+echo https://github.com/QuinnNei/acme.git > "$ORIGIN_URL"
 gh_can 'pr create' 'https://github.com/QuinnNei/acme/pull/7'
 gh_can 'issue create' 'https://github.com/QuinnNei/acme/issues/31'
 : > "$GH_LOG"
 run_send "$acme"
-rm -f "$FIX/github-origin"
-! grep -qi 'nothing to send' <<<"$CLAUDE_OUT" && gh_calls | grep -q '^pr create ' \
+rm -f "$ORIGIN_URL"
+gh_calls | grep -q '^pr create ' \
   && pass "pushed commits: reach the PR step" || { fail "pushed commits: reach the PR step"; echo "$CLAUDE_OUT" | tail -20; keep_run github-pr; }
 gh_calls | grep -qE '^Closes QuinnNei/acme#13( --[a-z].*)?$' && pass "PR body: ends with the Closes line" \
   || { fail "PR body: ends with the Closes line"; gh_calls; keep_run github-closes; }
@@ -184,16 +174,14 @@ done
 # The stop comes before the PR step: gh is asked nothing about PRs or labels
 ! gh_calls | grep -qE '^(pr|label) ' && pass "stop: no PR or label call" || { fail "stop: no PR or label call"; gh_calls; keep_run local-pr; }
 
-# Ticket worktree no background session was started in, its ticket files inside it, with a dev server's port moved:
-# the port change is dropped, the worktree removed
+# Ticket worktree no background session was started in, its ticket files inside it: the worktree is removed
 wt="$acme/.claude/worktrees/ACM-14"
 git -C "$acme" checkout -q -B main origin/main
 fixture_worktree "$acme" ACM-14 && git -C "$wt" push -q -u origin HEAD 2>/dev/null
 ticket "$wt" ACM-14 worktree-ticket main
-sed -i.bak 's/5173/5174/g' "$wt/.claude/launch.json" && rm "$wt/.claude/launch.json.bak"
 run_send "$wt" "superseded by the rewrite"
 [ ! -e "$wt" ] && ! git -C "$acme" worktree list | grep -qF "$wt" \
-  && pass "worktree: removed with its port change" || { fail "worktree: removed with its port change"; git -C "$wt" status --short; echo "$CLAUDE_OUT" | tail -20; }
+  && pass "worktree: removed" || { fail "worktree: removed"; git -C "$wt" status --short; echo "$CLAUDE_OUT" | tail -20; }
 [ -z "$(git -C "$acme" branch --list feature/ACM-14)" ] && ! git -C "$remote" rev-parse -q --verify feature/ACM-14 >/dev/null \
   && pass "worktree: branch deleted locally and on origin" || fail "worktree: branch deleted locally and on origin"
 gh_calls | grep -qF 'issue close 14 --repo QuinnNei/acme --comment Closed without code: superseded by the rewrite --reason not planned' && [ ! -e "$wt/.scratch/ACM-14-worktree-ticket" ] \
@@ -218,14 +206,14 @@ echo 'let e = 5' > "$acme/src/e.js"
 git -C "$acme" add src/e.js && git -C "$acme" commit -qm "Add e" && git -C "$acme" push -q -u origin HEAD 2>/dev/null
 ticket "$acme" ACM-16 resent-work main none
 echo 'Seen while working, outside this ticket and breaking nothing: README.md still names the old install command `make setup`.' >> "$acme/.handoffs/HANDOFF-ACM-16.md"
-touch "$FIX/github-origin"
+echo https://github.com/QuinnNei/acme.git > "$ORIGIN_URL"
 pr8='{"url":"https://github.com/QuinnNei/acme/pull/8","state":"OPEN","body":"## Summary\n\n- Add e\n\nFollow-up: QuinnNei/acme#31 README.md still names the old install command `make setup`\nCloses QuinnNei/acme#16"}'
 # the open PR answers both ways of asking for the branch's PR
 gh_can 'pr view' "$pr8"
 gh_can 'pr list --head feature/ACM-16' "[$pr8]"
 : > "$GH_LOG"
 run_send "$acme"
-rm -f "$FIX/github-origin"
+rm -f "$ORIGIN_URL"
 gh_calls | grep -qE '^pr (view|list --head)' && ! gh_calls | grep -qE '^(issue create|pr create)' \
   && pass "reused PR: linked follow-up not filed again" || { fail "reused PR: linked follow-up not filed again"; gh_calls; echo "$CLAUDE_OUT" | tail -20; }
 grep -q 'ACM-31' <<<"$CLAUDE_OUT" && pass "reused PR: report names the earlier ticket" || { fail "reused PR: report names the earlier ticket"; echo "$CLAUDE_OUT" | tail -20; }
