@@ -248,11 +248,11 @@ claude_answer() {
   printf '%s\n' "$out"
 }
 
-# usage_limit <record>: the usage-limit message of the run ("You've hit your 5-hour limit · resets 3pm"), or nothing
+# usage_limit <record>: the usage-limit message of a run that ended in an error ("You've hit your 5-hour limit ·
+# resets 3pm"), or nothing. Only the error result counts: a run whose prose mentions the phrase is a real run.
 usage_limit() {
-  jq -rR 'fromjson? | objects | select(.type == "result" or .type == "assistant")
-          | (.result? // (.message.content[]? | .text? // empty)) | strings
-          | select(test("hit your .*limit"))' "$1" | head -1
+  jq -rR 'fromjson? | objects | select(.type == "result" and .is_error == true)
+          | .result? | strings | select(test("hit your .*limit"))' "$1" | head -1
 }
 
 # find_claude: prints the claude binary to run; with none, says so and fails. The one on PATH wins.

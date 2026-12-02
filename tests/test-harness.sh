@@ -123,6 +123,10 @@ jq -cn '{type: "result", subtype: "success", is_error: true, result: "You'"'"'ve
 expect "limit: the message with its reset time is found" "$(usage_limit "$FIX/record.jsonl")" "You've hit your 5-hour limit · resets 3pm (Europe/Berlin)"
 jq -cn '{type: "result", subtype: "success", result: "the answer"}' > "$FIX/record.jsonl"
 [ -z "$(usage_limit "$FIX/record.jsonl")" ] && pass "limit: a normal run has none" || fail "limit: a normal run has none"
+jq -cn '{type: "assistant", message: {content: [{type: "text", text: "You'"'"'ve hit your 5-hour limit"}]}}, {type: "result", subtype: "success", result: "the skill says: you'"'"'ve hit your 5-hour limit"}' > "$FIX/record.jsonl"
+[ -z "$(usage_limit "$FIX/record.jsonl")" ] && pass "limit: prose that mentions the phrase in a successful run is no limit" || fail "limit: prose that mentions the phrase in a successful run is no limit"
+jq -cn '{type: "assistant", message: {content: [{type: "text", text: "You'"'"'ve hit your 5-hour limit · resets 3pm"}]}}' > "$FIX/record.jsonl"
+[ -z "$(usage_limit "$FIX/record.jsonl")" ] && pass "limit: an assistant text alone is no limit" || fail "limit: an assistant text alone is no limit"
 cat > "$fake/onpath/claude" <<'SH'
 #!/bin/sh
 echo '{"type":"result","is_error":true,"result":"You'"'"'ve hit your 5-hour limit · resets 3pm"}'
