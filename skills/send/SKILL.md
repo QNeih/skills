@@ -210,22 +210,22 @@ VAULT=<vault> bash ${CLAUDE_SKILL_DIR}/decision-note.sh --ticket <ticket.md> --p
 ## 10. Clean up
 
 - **Git**: runs when step 7 ended with an `OPEN` PR or one it merged, even if step 8 failed; on a close, only when step 8 closed or moved the ticket (or Quinn answered `leave`), since nothing else records the ticket. Otherwise skip and say why.
-  1. `git rev-parse HEAD` differs from `git rev-parse @{u}` → stop: the remote doesn't hold every local commit. Merged on send → skip this check (`--delete-branch` removed the upstream); `git fetch origin` instead, so `origin/<base>` has the merge. Close → skip this check.
-  2. Leave `<branch>`. Linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`) → `git switch --detach origin/<base>`, since `<base>` is usually checked out in the main checkout. Otherwise `git switch <base>`, then `git pull --ff-only`. Switch fails → stop and show the output.
-  3. `git branch -D <branch>` (`-D` because the PR may not be merged yet; its commits are on `origin/<branch>`). Close and `origin/<branch>` exists → also `git push origin --delete <branch>`.
-  4. Stale session branches: `git for-each-ref --format='%(refname:short) %(worktreepath)' 'refs/heads/claude/*' 'refs/heads/worktree-*'`. For each one with no worktree path and no output from `git rev-list -1 <name> --not --remotes` (every commit is on `origin`) → `git branch -D <name>`. The others stay; name them in the report.
-  5. Each of `main`, `master`, `develop` that exists locally and is checked out in no worktree → `git fetch origin <name>:<name>`. Not a fast-forward → report it and go on.
-  6. Dev servers, with a ticket: the ticket worktree `<dir>/.claude/worktrees/<id>` exists → `bash ${CLAUDE_SKILL_DIR}/stop-servers.sh <dir>/.claude/worktrees/<id>`. It stops every process that listens on a TCP port from inside that folder and the compose projects its run file starts, and prints one `stopped:` line each. A `skipped:` line → put it in the report. An `error:` line → show it and stop. No ticket worktree (the ticket was worked in the main checkout) → stop nothing and say so: a server listening there may be one Quinn runs.
-- **No git**: runs when step 8 left the ticket closed (or the item done). Otherwise keep the files and say why.
+  1. Dev servers, with a ticket: the ticket worktree `<dir>/.claude/worktrees/<id>` exists → `bash ${CLAUDE_SKILL_DIR}/stop-servers.sh <dir>/.claude/worktrees/<id>`. It stops every process that listens on a TCP port from inside that folder and the compose projects its run file starts, and prints one `stopped:` line each. A `skipped:` line → put it in the report. An `error:` line → show it and stop. No ticket worktree (the ticket was worked in the main checkout) → stop nothing and say so: a server listening there may be one Quinn runs.
+  2. Finish the branch, from the folder steps 2–9 ran in, as one plain command:
 
-Then, with a ticket, delete its ticket files where step 1 found them: `bash ${CLAUDE_SKILL_DIR}/ticket-files.sh remove <id> --root <root>`, `<root>` the `root:` line of step 1's `find` (no `root:` line → leave out `--root`). It prints one `removed:` line per path; other tickets' files stay.
+     ```bash
+     bash ${CLAUDE_SKILL_DIR}/worktree.sh finish --base <base> [--id <id>] [--root <root>] [--close]
+     ```
 
-Last, with git and a ticket: the ticket worktree `<wt>` = `<dir>/.claude/worktrees/<id>`. It doesn't exist → skip. Else `<claude>` = `claude`, or `~/.local/bin/claude` when `command -v claude` prints nothing (a background session has no `claude` on its PATH). Run `<claude> agents --json --all --cwd <dir>`:
+     `--id` with a ticket; `--root` the `root:` line of step 1's `find`, when it printed one; `--close` on a close. It fetches `origin` and checks that `origin`, or a merged PR, holds every commit of `<branch>`. Then it leaves and deletes `<branch>` (on a close, on `origin` too), deletes the stale session branches, fast-forwards the base branches, deletes the ticket's files and removes the ticket worktree. Its lines go into the report (step 11):
+     - `head:`, `removed:` and `updated:` lines → what it did. `removed: <dir>/.claude/worktrees/<id>` → that folder is gone: every later command runs from `<dir>`.
+     - `kept: <what> — <reason>` → it stays, for that reason. `could not …` as the reason → report it as could not fix.
+     - `claude rm <session id> — <path>` → a background session works in the ticket worktree (this one, when it was started with `claude --bg -w <id>`), so the worktree goes with the session: report the command `claude rm <session id>` for Quinn to run (dashboard: `a a`). `uncommitted:` lines beside it → name those files too: `claude rm` refuses while they exist.
+     - A last line `stop: <reason>` (exit 3) → stop and show the output. Either `origin` lacks commits of `<branch>` and nothing is deleted yet, or files are left in the ticket worktree: its `uncommitted:` lines name them.
+     - An `error: <cause>` line → stop and show it. It names `cannot open '.git/FETCH_HEAD'` → rerun the call unsandboxed.
+- **No git**: runs when step 8 left the ticket closed (or the item done): `bash ${CLAUDE_SKILL_DIR}/ticket-files.sh remove <id> --root <root>`, `<root>` the `root:` line of step 1's `find` (no `root:` line → leave out `--root`). It prints one `removed:` line per path; other tickets' files stay. Otherwise keep the files and say why.
 
-- It lists a session with `kind` `background` and `cwd` `<wt>` (this session, when it was started with `claude --bg -w <id>`) → leave `<wt>`: a session cannot remove the folder it runs in, so the worktree goes with the session. `git status --porcelain` in `<wt>` prints anything → name those files in the report: `claude rm` refuses a worktree with uncommitted changes. Report the line `claude rm <session id>`, the listed session's `id`, with plain `claude` whichever binary listed it (Quinn's shell has it); Quinn removes the session (dashboard: `a a`), and that deletes the worktree.
-- No such session → `cd <dir> && git worktree remove <wt>`, without `--force`. Git refuses (untracked or modified files) → stop and name the files from its output. Every later command runs from `<dir>`.
-
-**Done when:** `ticket-files.sh remove` ran (or there was no ticket), neither ticket path exists, `git branch --list <branch>` prints nothing (on a close, neither does `git ls-remote --heads origin <branch>`), the ticket worktree is gone or the report names the session it goes with, and otherwise `HEAD` is on `<base>` (in a linked worktree that stays: detached at `origin/<base>`).
+**Done when:** with git, `worktree.sh finish` printed no `stop:` or `error:` line and each of its `kept:` and `claude rm` lines is noted for the report, or its stop or error is shown; without git, `ticket-files.sh remove` printed its lines, or the report says why the files stay.
 
 ## 11. Report
 
@@ -238,15 +238,15 @@ Last, with git and a ticket: the ticket worktree `<wt>` = `<dir>/.claude/worktre
 - other open PRs that conflict (number, title, branch) or are not yet checked; none → "no other PR conflicts"
 - board state of the ticket: GitHub with a PR, "closes on merge" (or "closed" once merged); else its new state
 - stopped dev servers, one `stopped:` line each, or why none were stopped
-- deleted branches (local and, on a close, on origin), current branch or detached `HEAD`, removed paths
-- the ticket worktree: removed, or the `claude rm <session id>` line that removes it with its session, and any files that block that
+- from `worktree.sh finish`: deleted branches (local and, on a close, on origin), current branch or detached `HEAD`, removed paths
+- the ticket worktree: removed, or the `claude rm <session id>` command that removes it with its session, and any files that block that
 - what it could not fix, each with its cause, or "nothing left unfixed"
 - follow-ups, one line each, or "no follow-ups"; for each, the first case that fits:
   - not handled → "not filed", why (the stop, or the failed close), and that the handoff holds it
   - a filed ticket → `<KEY>-<m>: <what>`, `<KEY>` the lookup's `key:` (without a key `#<m>: <what>`), and whether this run or an earlier one filed it
   - its filing failed → "not filed", with the cause as could not fix
   - any other board → listed, with "from an earlier send" when its line was already in the PR body; the report's last line then asks Quinn: `File a ticket for which of these follow-ups?`
-- session branches kept and why; fast-forwarded branches
+- session and base branches kept and why (`kept: branch` lines); fast-forwarded branches (`updated: branch` lines)
 - every skipped step and why
 
 **Done when:** the report has a line for each item above.
