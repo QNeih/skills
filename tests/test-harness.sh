@@ -118,4 +118,23 @@ expect "answer: and its error text" "$out" 'Reached maximum budget ($1)'
 echo "sandbox_apply: Operation not permitted" > "$FIX/record.jsonl"
 expect "answer: a run that died gives what it printed" "$(claude_answer "$FIX/record.jsonl")" "sandbox_apply: Operation not permitted"
 
+# A usage limit is no test result
+jq -cn '{type: "result", subtype: "success", is_error: true, result: "You'"'"'ve hit your 5-hour limit · resets 3pm (Europe/Berlin)"}' > "$FIX/record.jsonl"
+expect "limit: the message with its reset time is found" "$(usage_limit "$FIX/record.jsonl")" "You've hit your 5-hour limit · resets 3pm (Europe/Berlin)"
+jq -cn '{type: "result", subtype: "success", result: "the answer"}' > "$FIX/record.jsonl"
+[ -z "$(usage_limit "$FIX/record.jsonl")" ] && pass "limit: a normal run has none" || fail "limit: a normal run has none"
+jq -cn '{type: "assistant", message: {content: [{type: "text", text: "You'"'"'ve hit your 5-hour limit"}]}}, {type: "result", subtype: "success", result: "the skill says: you'"'"'ve hit your 5-hour limit"}' > "$FIX/record.jsonl"
+[ -z "$(usage_limit "$FIX/record.jsonl")" ] && pass "limit: prose that mentions the phrase in a successful run is no limit" || fail "limit: prose that mentions the phrase in a successful run is no limit"
+jq -cn '{type: "assistant", message: {content: [{type: "text", text: "You'"'"'ve hit your 5-hour limit · resets 3pm"}]}}' > "$FIX/record.jsonl"
+[ -z "$(usage_limit "$FIX/record.jsonl")" ] && pass "limit: an assistant text alone is no limit" || fail "limit: an assistant text alone is no limit"
+cat > "$fake/onpath/claude" <<'SH'
+#!/bin/sh
+echo '{"type":"result","is_error":true,"result":"You'"'"'ve hit your 5-hour limit · resets 3pm"}'
+SH
+out=$(export HOME="$fake/home" PATH="$fake/onpath:$bare"; run_claude "$PROJECTS_ROOT/acme" "say hi" 2>&1; echo "after"); code=$?
+grep -qF "no test result" <<<"$out" && grep -qF "resets 3pm" <<<"$out" && ! grep -qx after <<<"$out" \
+  && pass "limit: run_claude stops and names the limit as no test result" || fail "limit: run_claude stops and names the limit as no test result: $out"
+(export HOME="$fake/home" PATH="$fake/onpath:$bare"; run_claude "$PROJECTS_ROOT/acme" "say hi") >/dev/null 2>&1; code=$?
+[ "$code" -eq 3 ] && pass "limit: exit code 3" || fail "limit: exit code 3: $code"
+
 done_testing
