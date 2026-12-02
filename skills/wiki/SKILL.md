@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Give a project a wiki — a private repo of shared knowledge inside the brain — and schedule the daily tasks that feed it, creating only what's missing.
+description: Give a project a wiki — a private repo of shared knowledge inside the brain — and schedule the daily wiki task that feeds it, creating only what's missing.
 argument-hint: "<project> [repo name]"
 disable-model-invocation: true
 ---
@@ -76,25 +76,18 @@ It records the folders and schedules the daily wiki task, or says why it could n
 
 **Done when:** `setup-prompt.md`'s report lines are on your list.
 
-## 5. Brain sync task
+## 5. Brain sync hook
 
-One per brain: a daily local scheduled task that commits and pushes the brain by running one script.
+The brain is committed and pushed by a Stop hook in `~/.claude/settings.json` that runs `brain-sync.sh`. Create no scheduled task for it. Only check that the hook is there.
 
-- `~/.claude/scheduled-tasks/brain-sync/SKILL.md` exists → already scheduled; leave it.
-- `git -C "<vault>" remote get-url origin` fails → skip: "Brain sync task skipped: `<vault>` is not a git repo with an origin."
-- Else load the scheduled-task tools with ToolSearch (query `scheduled task`) and create a local scheduled task with the one that does that:
-  - name: `brain-sync`
-  - description: `Commit and push the brain once a day`
-  - schedule: daily at 17:00
-  - prompt: ``Run `bash ${CLAUDE_SKILL_DIR}/brain-sync.sh "<vault>"` and report its output in one line, then end the session.`` with both paths written out as absolute paths.
-- No tool that creates a local scheduled task → this session cannot schedule. Say: "Brain sync task not scheduled: this session has no scheduled-task tool. Run `/wiki <project>` again in the Claude desktop app."
+- `git -C "<vault>" remote get-url origin` fails → skip: "Brain sync hook skipped: `<vault>` is not a git repo with an origin."
+- `~/.claude/settings.json` has a Stop hook whose command contains `brain-sync.sh` → already set; leave it.
+- Else say: "Brain sync hook missing: add a Stop hook to `~/.claude/settings.json` that runs `bash <absolute path of ${CLAUDE_SKILL_DIR}>/brain-sync.sh "<vault>"`." Do not edit the settings file.
 
-Only a local scheduled task fits, since it runs on this machine, where the brain is. The tool writes the task; `~/.claude/scheduled-tasks` is its folder to write.
-
-**Done when:** the task exists, or the skip or the sentence is on your list.
+**Done when:** the hook is confirmed, or the skip or the sentence is on your list.
 
 ## 6. Report
 
-One line each, with what was created, what was already there, and what was skipped or could not be fixed and why: wiki (with its folder), GitHub repo, wiki task, brain sync task.
+One line each, with what was created, what was already there, and what was skipped or could not be fixed and why: wiki (with its folder), GitHub repo, wiki task, brain sync hook.
 
 **Done when:** the report is printed.

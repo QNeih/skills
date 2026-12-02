@@ -61,7 +61,7 @@ flowchart TD
     addwiki -- "yes: runs /wiki" --> wiki
 
     wiki(["/wiki PROJECT"]):::cmd --> wikirepo["Wiki repo in the brain:<br/>wiki/projects/Name"] --> pushwiki{"Create the private<br/>GitHub repo and push?"}:::gate
-    pushwiki --> wikitasks["Schedule the daily wiki task<br/>and the daily brain sync"]
+    pushwiki --> wikitasks["Schedule the daily wiki task<br/>and check the brain sync hook"]
 
     newticket(["/ticket TEXT"]):::cmd --> asks{"Open questions?"}:::gate --> card["Ticket in Todo on the board:<br/>GitHub issue or Jira issue"] --> ticket
 
@@ -120,7 +120,7 @@ flowchart TD
 | **Maintenance** | `sentry-fix` | Fixes Sentry errors in their own worktrees and opens draft PRs; finds the Sentry projects from the DSNs in the code. Without short ids it lists the top three errors and waits for my pick. | Sentry, GitHub |
 | | `dependabot-review` | Checks every open Dependabot PR in parallel: does it break the build, could it change behaviour. | GitHub |
 | **Setup and misc** | `new-project` | Sets up a project: folder and git, code repo, board, sidebar group. Creates only what's missing. The board follows the code host: a GitHub Project when the code is on GitHub, with a suggested key to confirm; for another host it asks for that tracker's link. An existing board stays. Offers `to-spec` or `wayfinder` for an empty project, and `/wiki` when the brain is a git repo. | GitHub, repo, vault |
-| | `wiki` | Gives a project a wiki: a private repo of shared pages inside the brain, fed once a day from the project's notes. Schedules the wiki task and the daily brain sync. Creates only what's missing. | vault, GitHub |
+| | `wiki` | Gives a project a wiki: a private repo of shared pages inside the brain, fed once a day from the project's notes. Schedules the wiki task and checks the brain sync hook. Creates only what's missing. | vault, GitHub |
 | | `cv-update` | Weekly: checks my GitHub PRs and `/teach` lessons against my CV and asks before editing it. | GitHub |
 
 ## Install
