@@ -2,7 +2,7 @@
 # The one owner of a ticket worktree's life: makes sure it exists on the ticket's branch, finishes
 # it when the ticket ships or closes, and prunes the project's finished worktrees.
 #   worktree.sh ensure --id <id> --branch <branch> --base <base>
-#   worktree.sh finish --base <base> [--id <id>] [--root <folder>] [--close]
+#   worktree.sh finish --base <base> [--branch <branch>] [--id <id>] [--root <folder>] [--close]
 #   worktree.sh prune [--dry-run]
 # The **ticket worktree** of <id> is `<main checkout>/.claude/worktrees/<id>`. ensure and finish
 # run every git command in the folder they work in, so a session started in a worktree never
@@ -19,8 +19,9 @@
 #   - the ticket worktree, or another linked worktree of the session's own: it stays there
 #   - the main checkout: the ticket worktree is added when missing, and the work happens in it
 #   - another ticket's worktree: stop
-#   Then, in that worktree: the branch is cut from `origin/<base>` (else the local <base>) or, when
-#   it exists, checked out; a left `worktree-<id>` branch is deleted when its commits are on
+#   Then, in that worktree: a branch that exists is checked out, the local one or else origin's
+#   (an earlier finish leaves it there while its PR is open); a new one is cut from `origin/<base>`
+#   (else the local <base>). A left `worktree-<id>` branch is deleted when its commits are on
 #   <branch> or safe by (a); with an origin the branch is pushed and tracks origin's.
 #   Lines, in order:
 #     created: <path>                               the ticket worktree was added
@@ -31,8 +32,11 @@
 #   Stops: no start point, another ticket's worktree, a modified tracked file (one
 #   `uncommitted: <status line>` each).
 #
-# finish: run in the worktree that has the ticket's branch checked out, after its PR is open or
-#   merged, or on a close. Stops unless the branch's commits are safe by (a) or (b). Then:
+# finish: run in the worktree the ticket's branch was worked in, after its PR is open or merged,
+#   or on a close. <branch> defaults to the checked-out branch. Naming it lets finish run when it
+#   is already left (HEAD on <base> or detached) and maybe deleted, as a merge on send or an
+#   earlier run leaves it: what is done already is skipped. Stops unless the commits of a branch
+#   that still exists are safe by (a) or (b). Then:
 #   leaves the branch (a linked worktree detaches at `origin/<base>`; the main checkout switches to
 #   <base> and fast-forwards it), deletes it (with --close on origin too), deletes the session
 #   branches (`claude/*`, `worktree-*`) that no worktree has checked out and that are safe by (a),
@@ -135,7 +139,7 @@ session_ids() {
 }
 
 cmd_ensure() {
-  local id= branch= base= wt work err start cur dirty
+  local id= branch= base= wt work err start cur dirty have=
   while [ $# -gt 0 ]; do
     [ $# -ge 2 ] || fail "$1 needs a value"
     case $1 in --id) id=$2 ;; --branch) branch=$2 ;; --base) base=$2 ;; *) fail "unknown argument $1" ;; esac
@@ -156,15 +160,19 @@ cmd_ensure() {
   elif has_branch "$base"; then start=$base
   else stop "neither origin/$base nor $base exists: no start point for $branch"; fi
 
+  # Where the branch exists already: local, or on origin only, where an earlier finish left it for its open PR
+  if has_branch "$branch"; then have=local; elif on_origin "$branch"; then have=origin; fi
+  # took_branch: the line for the branch the worktree is now on
+  took_branch() { [ -n "$have" ] && echo "reused: branch $branch" || echo "created: branch $branch from $start"; }
+
   # Only the ticket worktree can be missing, and only the main checkout adds it
   if [ ! -e "$work" ]; then
-    if has_branch "$branch"; then
-      err=$(git worktree add -q "$work" "$branch" 2>&1) || fail "could not add $work: $(first "$err")"
-      echo "created: $work"; echo "reused: branch $branch"
-    else
-      err=$(git worktree add -q --no-track -b "$branch" "$work" "$start" 2>&1) || fail "could not add $work: $(first "$err")"
-      echo "created: $work"; echo "created: branch $branch from $start"
-    fi
+    case $have in
+      local) err=$(git worktree add -q "$work" "$branch" 2>&1) ;;
+      origin) err=$(git worktree add -q --track -b "$branch" "$work" "origin/$branch" 2>&1) ;;
+      *) err=$(git worktree add -q --no-track -b "$branch" "$work" "$start" 2>&1) ;;
+    esac || fail "could not add $work: $(first "$err")"
+    echo "created: $work"; took_branch
   fi
   cd "$work" 2>/dev/null || fail "cannot enter $work"
   # A plain folder inside the main checkout would pass every git command on to the main checkout
@@ -177,13 +185,12 @@ cmd_ensure() {
   fi
   cur=$(git branch --show-current)
   if [ "$cur" != "$branch" ]; then
-    if has_branch "$branch"; then
-      err=$(git checkout -q "$branch" 2>&1) || fail "could not switch to $branch: $(first "$err")"
-      echo "reused: branch $branch"
-    else
-      err=$(git checkout -q --no-track -b "$branch" "$start" 2>&1) || fail "could not cut $branch: $(first "$err")"
-      echo "created: branch $branch from $start"
-    fi
+    case $have in
+      local) err=$(git checkout -q "$branch" 2>&1) ;;
+      origin) err=$(git checkout -q --track -b "$branch" "origin/$branch" 2>&1) ;;
+      *) err=$(git checkout -q --no-track -b "$branch" "$start" 2>&1) ;;
+    esac || fail "could not check out $branch: $(first "$err")"
+    took_branch
     # The branch a dashboard-made worktree starts on
     if [ "$cur" = "worktree-$id" ]; then
       if [ -n "$(unpushed "$cur" "$branch")" ]; then echo "kept: branch $cur — commits on neither $branch nor origin"
@@ -200,45 +207,59 @@ cmd_ensure() {
 }
 
 cmd_finish() {
-  local id= base= root= close=0 branch tip err wt name path dirty ids sid
+  local id= base= branch= root= close=0 cur tip err wt name path dirty ids sid
   while [ $# -gt 0 ]; do
     case $1 in
       --close) close=1; shift; continue ;;
-      --id|--base|--root) [ $# -ge 2 ] || fail "$1 needs a value" ;;
+      --id|--base|--branch|--root) [ $# -ge 2 ] || fail "$1 needs a value" ;;
       *) fail "unknown argument $1" ;;
     esac
-    case $1 in --id) id=$2 ;; --base) base=$2 ;; --root) root=$2 ;; esac
+    case $1 in --id) id=$2 ;; --base) base=$2 ;; --branch) branch=$2 ;; --root) root=$2 ;; esac
     shift 2
   done
   [ -n "$base" ] || fail "finish needs --base"
   [ -z "$id" ] || [[ $id =~ ^[A-Za-z0-9-]+$ ]] || fail "id $id holds characters other than letters, digits and hyphens"
   layout
-  branch=$(git branch --show-current)
-  [ -n "$branch" ] || fail "HEAD is detached: no branch to finish"
+  cur=$(git branch --show-current)
+  [ -n "$branch" ] || branch=$cur
+  [ -n "$branch" ] || fail "HEAD is detached: name the branch to finish with --branch"
   [ "$branch" != "$base" ] || fail "$branch is the base branch: nothing to finish"
+  # A named branch may be left already, by a merge on send or an earlier run: HEAD is then on the base or detached
+  if [ "$cur" != "$branch" ]; then
+    [ -z "$cur" ] || [ "$cur" = "$base" ] || fail "HEAD is on $cur, neither on $branch nor on $base"
+    path=$(branch_worktree "$branch")
+    [ -z "$path" ] || fail "$branch is checked out in $path: run finish there"
+  fi
   if [ "$origin" -eq 1 ]; then err=$(git fetch -q --prune origin 2>&1) || fail "fetch failed: $(first "$err")"; fi
 
-  # Nothing is deleted before the branch's commits are safe
-  tip=$(git rev-parse HEAD)
-  if [ -n "$(unpushed HEAD)" ]; then
+  # Nothing is deleted before the branch's commits are safe; a branch already deleted has none to check
+  if has_branch "$branch" && [ -n "$(unpushed "refs/heads/$branch")" ]; then
+    tip=$(git rev-parse "refs/heads/$branch")
     { [ "$github" -eq 1 ] && merged_pr "$branch" "$tip"; } ||
       stop "$branch has commits that are not on origin${why:+ ($why)}"
   fi
 
   # Leave the branch. The base is usually checked out in the main checkout, so a linked worktree detaches.
-  if [ "$top" != "$dir" ]; then
-    err=$(git switch -q --detach "origin/$base" 2>&1) || fail "could not leave $branch: $(first "$err")"
-    echo "head: detached at origin/$base"
-  else
-    err=$(git switch -q "$base" 2>&1) || fail "could not leave $branch: $(first "$err")"
+  if [ "$cur" = "$branch" ]; then
+    if [ "$top" != "$dir" ]; then
+      err=$(git switch -q --detach "origin/$base" 2>&1) || fail "could not leave $branch: $(first "$err")"
+      echo "head: detached at origin/$base"
+    else
+      err=$(git switch -q "$base" 2>&1) || fail "could not leave $branch: $(first "$err")"
+      cur=$base
+    fi
+  fi
+  if [ "$cur" = "$base" ]; then
     echo "head: $base"
     ! on_origin "$base" || git merge -q --ff-only "origin/$base" >/dev/null 2>&1 ||
       echo "kept: branch $base — not a fast-forward of origin/$base"
   fi
 
   # -D: an open PR's commits are on origin/<branch>, not on the base
-  err=$(git branch -q -D "$branch" 2>&1) || fail "could not delete branch $branch: $(first "$err")"
-  echo "removed: branch $branch"
+  if has_branch "$branch"; then
+    err=$(git branch -q -D "$branch" 2>&1) || fail "could not delete branch $branch: $(first "$err")"
+    echo "removed: branch $branch"
+  fi
   if [ "$close" -eq 1 ] && on_origin "$branch"; then
     if err=$(git push -q origin --delete "$branch" 2>&1); then echo "removed: branch origin/$branch"
     else echo "kept: branch origin/$branch — could not delete: $(first "$err")"; rc=1; fi

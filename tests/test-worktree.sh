@@ -99,6 +99,31 @@ out=$(ensure "$c" --id ACM-3 --branch feature/ACM-3 --base main)
 expect "existing branch: said so" "$out" "reused: branch feature/ACM-3"
 expect "existing branch: checked out in the ticket worktree" "$(git -C "$w/ACM-3" branch --show-current 2>&1)" "feature/ACM-3"
 
+# The branch exists on origin only, as a send leaves it while its PR is open: rework goes on from origin's commits
+# origin_only <name> <branch>: the branch with one commit, pushed, then gone locally; its tip in $tip
+origin_only() {
+  wt "$c" "$1" "$2"; commit "$w/$1"; push "$w/$1"; tip=$(git -C "$w/$1" rev-parse HEAD)
+  git -C "$c" worktree remove "$w/$1"; git -C "$c" branch -q -D "$2"
+}
+origin_only tmp8 feature/ACM-8
+out=$(ensure "$c" --id ACM-8 --branch feature/ACM-8 --base main); rc=$?
+[ $rc -eq 0 ] && pass "branch on origin only: exit 0" || fail "branch on origin only: exit 0, got $rc"
+is "branch on origin only: worktree added on it, said so" "$out" "created: $w/ACM-8
+reused: branch feature/ACM-8
+pushed: feature/ACM-8
+worktree: $w/ACM-8"
+[ "$(git -C "$w/ACM-8" rev-parse HEAD 2>&1)" = "$tip" ] && [ "$(git -C "$w/ACM-8" branch --show-current)" = feature/ACM-8 ] \
+  && pass "branch on origin only: the worktree holds origin's commit" || fail "branch on origin only: the worktree holds origin's commit"
+expect "branch on origin only: it tracks origin's" "$(git -C "$w/ACM-8" rev-parse --abbrev-ref '@{u}' 2>&1)" "origin/feature/ACM-8"
+# The same from a session in a dashboard-made worktree
+origin_only tmp12 feature/ACM-12
+wt "$c" ACM-12 worktree-ACM-12
+is "branch on origin only, in the ticket worktree: checked out from origin" "$(ensure "$w/ACM-12" --id ACM-12 --branch feature/ACM-12 --base main)" "reused: branch feature/ACM-12
+removed: branch worktree-ACM-12
+pushed: feature/ACM-12
+worktree: $w/ACM-12"
+[ "$(git -C "$w/ACM-12" rev-parse HEAD)" = "$tip" ] && pass "branch on origin only, in the ticket worktree: holds origin's commit" || fail "branch on origin only, in the ticket worktree: holds origin's commit"
+
 # A session started in the ticket worktree, which the dashboard made on worktree-<id>:
 # every git command runs in that worktree
 wt "$c" ACM-4 worktree-ACM-4
@@ -282,6 +307,12 @@ out=$(finish "$w/SHP-17" --id SHP-17 --base main); rc=$?
 expect "file left in the worktree: named" "$out" "uncommitted: ?? notes.txt"
 expect "file left in the worktree: stop line" "$out" "stop: $w/SHP-17 has uncommitted changes"
 [ -f "$w/SHP-17/notes.txt" ] && pass "file left in the worktree: worktree and file kept" || fail "file left in the worktree: worktree and file kept"
+# The file gone, a second run finishes what the stop left: the branch is already left and deleted
+rm "$w/SHP-17/notes.txt"
+out=$(finish "$w/SHP-17" --branch feature/SHP-17 --id SHP-17 --base main); rc=$?
+[ $rc -eq 0 ] && pass "second run after the stop: exit 0" || { fail "second run after the stop: exit 0, got $rc"; echo "$out"; }
+expect "second run after the stop: worktree removed" "$out" "removed: $w/SHP-17"
+[ ! -e "$w/SHP-17" ] && pass "second run after the stop: folder gone" || fail "second run after the stop: folder gone"
 
 # A commit origin does not hold: stop before anything is deleted
 wt "$c" SHP-18 feature/SHP-18; push "$w/SHP-18"; commit "$w/SHP-18"; ticket "$w/SHP-18" SHP-18 feature/SHP-18
@@ -293,7 +324,8 @@ is "unpushed commit: only the stop line" "$out" "stop: feature/SHP-18 has commit
 expect "unpushed commit, PR lookup fails: the cause is named" "$(PATH="$FIX/failbin:$PATH" finish "$w/SHP-18" --id SHP-18 --base main)" \
   "stop: feature/SHP-18 has commits that are not on origin (PR lookup failed: gh: not logged in)"
 
-# Merged on send: origin's branch is gone and the commit is in a squash, the merged PR's head is the tip
+# Merged on send from a linked worktree, where the merge could not leave the branch: origin's branch
+# is gone and the commit is in a squash, the merged PR's head is the tip
 wt "$c" SHP-19 feature/SHP-19; commit "$w/SHP-19"; push "$w/SHP-19"; git -C "$c" push -q origin --delete feature/SHP-19
 merged "$w/SHP-19" feature/SHP-19
 out=$(finish "$w/SHP-19" --id SHP-19 --base main); rc=$?
@@ -331,10 +363,47 @@ git -C "$c" checkout -q -b tidy-up; commit "$c"; push "$c"
 is "no ticket: branch deleted, back on the base" "$(finish "$c" --base main | grep -v '^kept: branch ')" "head: main
 removed: branch tidy-up"
 
+# Merged on send in the main checkout: the merge switched to the base and deleted the branch locally
+# and on origin. The rest of the cleanup still runs.
+git -C "$c" checkout -q -b feature/SHP-24; commit "$c"; push "$c"; ticket "$c" SHP-24 feature/SHP-24
+git -C "$c" checkout -q main; git -C "$c" branch -q -D feature/SHP-24; git -C "$c" push -q origin --delete feature/SHP-24
+origin_moves "$c" main; origin_moves "$c" develop
+git -C "$c" branch claude/after-merge main
+out=$(finish "$c" --branch feature/SHP-24 --id SHP-24 --base main --root "$c"); rc=$?
+[ $rc -eq 0 ] && pass "merged, branch already left and deleted: exit 0" || { fail "merged, branch already left and deleted: exit 0, got $rc"; echo "$out"; }
+expect "merged, branch already left and deleted: on the base" "$out" "head: main"
+[ "$(git -C "$c" rev-parse HEAD)" = "$(git -C "$remote" rev-parse main)" ] && pass "merged, branch already left and deleted: base fast-forwarded to the merge" || fail "merged, branch already left and deleted: base fast-forwarded to the merge"
+expect "merged, branch already left and deleted: ticket folder removed" "$out" "removed: $c/.scratch/SHP-24-some-work"
+[ ! -e "$c/.scratch" ] && [ ! -e "$c/.handoffs/HANDOFF-SHP-24.md" ] && pass "merged, branch already left and deleted: ticket files gone" || fail "merged, branch already left and deleted: ticket files gone"
+expect "merged, branch already left and deleted: stale session branch deleted" "$out" "removed: branch claude/after-merge"
+expect "merged, branch already left and deleted: other base branch fast-forwarded" "$out" "updated: branch develop"
+! grep -q 'branch feature/SHP-24' <<<"$out" && pass "merged, branch already left and deleted: no line for the branch" || fail "merged, branch already left and deleted: no line for the branch"
+
+# The named branch is left but still there: it is checked like a checked-out one, then deleted
+wt "$c" tmp26 feature/SHP-26; commit "$w/tmp26"; git -C "$c" worktree remove "$w/tmp26"
+out=$(finish "$c" --branch feature/SHP-26 --base main); rc=$?
+[ $rc -eq 3 ] && has_branch feature/SHP-26 && pass "left branch with an unpushed commit: exit 3, branch kept" || { fail "left branch with an unpushed commit: exit 3, branch kept"; echo "$out"; }
+expect "left branch with an unpushed commit: stop line" "$out" "stop: feature/SHP-26 has commits that are not on origin"
+git -C "$c" push -q origin feature/SHP-26
+expect "left branch on origin: deleted" "$(finish "$c" --branch feature/SHP-26 --base main)" "removed: branch feature/SHP-26"
+! has_branch feature/SHP-26 && pass "left branch on origin: gone" || fail "left branch on origin: gone"
+
+# A named branch that this folder cannot finish
+wt "$c" SHP-25 feature/SHP-25; push "$w/SHP-25"
+out=$(finish "$c" --branch feature/SHP-25 --id SHP-25 --base main); rc=$?
+[ $rc -eq 1 ] && pass "branch checked out in another worktree: exit 1" || fail "branch checked out in another worktree: exit 1, got $rc"
+expect "branch checked out in another worktree: named" "$out" "error: feature/SHP-25 is checked out in $w/SHP-25: run finish there"
+[ -d "$w/SHP-25" ] && has_branch feature/SHP-25 && pass "branch checked out in another worktree: nothing removed" || fail "branch checked out in another worktree: nothing removed"
+git -C "$c" checkout -q -b other
+out=$(finish "$c" --branch feature/gone --id SHP-25 --base main); rc=$?
+[ $rc -eq 1 ] && pass "HEAD on a third branch: exit 1" || fail "HEAD on a third branch: exit 1, got $rc"
+expect "HEAD on a third branch: named" "$out" "error: HEAD is on other, neither on feature/gone nor on main"
+git -C "$c" checkout -q main; git -C "$c" branch -q -D other
+
 wt "$c" det --detach
 out=$(finish "$w/det" --base main); rc=$?
-[ $rc -eq 1 ] && pass "detached HEAD: exit 1" || fail "detached HEAD: exit 1, got $rc"
-expect "detached HEAD: named" "$out" "error: HEAD is detached: no branch to finish"
+[ $rc -eq 1 ] && pass "detached HEAD, no branch named: exit 1" || fail "detached HEAD, no branch named: exit 1, got $rc"
+expect "detached HEAD, no branch named: named" "$out" "error: HEAD is detached: name the branch to finish with --branch"
 out=$(finish "$c" --base main); rc=$?
 [ $rc -eq 1 ] && pass "on the base branch: exit 1" || fail "on the base branch: exit 1, got $rc"
 expect "on the base branch: named" "$out" "error: main is the base branch: nothing to finish"
