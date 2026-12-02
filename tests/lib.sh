@@ -94,6 +94,24 @@ gh_seq() {
 # gh_calls: the logged calls in order; a call takes one line, more when an argument has line breaks
 gh_calls() { cat "$GH_LOG"; }
 
+# --- Stand-in git (the origin's URL) ---
+# fixture_origin_url: a fake git first on PATH. While the file $ORIGIN_URL exists, `git remote get-url origin`
+# (the way the skills' scripts read the origin) prints that file's text; every other call, fetch and
+# push included, runs the real git. So an origin can read as a GitHub URL while it is a local bare
+# remote. Needs fixture_new first. Sets ORIGIN_URL.
+fixture_origin_url() {
+  export ORIGIN_URL="$FIX/origin-url"
+  local real; real=$(command -v git)
+  mkdir -p "$FIX/bin"
+  cat > "$FIX/bin/git" <<SH
+#!/usr/bin/env bash
+case "\$*" in *"remote get-url origin") [ ! -f "$ORIGIN_URL" ] || { cat "$ORIGIN_URL"; exit 0; } ;; esac
+exec "$real" "\$@"
+SH
+  chmod +x "$FIX/bin/git"
+  case ":$PATH:" in *":$FIX/bin:"*) ;; *) export PATH="$FIX/bin:$PATH" ;; esac
+}
+
 # --- Stand-in claude (the session list) ---
 # fixture_claude: a fake claude first on PATH. `agents` prints the file $CLAUDE_AGENTS (a JSON
 # list of sessions, empty at first), or fails while $CLAUDE_FAIL is set; each call's arguments go
