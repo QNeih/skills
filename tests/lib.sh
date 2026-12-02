@@ -248,6 +248,13 @@ claude_answer() {
   printf '%s\n' "$out"
 }
 
+# usage_limit <record>: the usage-limit message of the run ("You've hit your 5-hour limit · resets 3pm"), or nothing
+usage_limit() {
+  jq -rR 'fromjson? | objects | select(.type == "result" or .type == "assistant")
+          | (.result? // (.message.content[]? | .text? // empty)) | strings
+          | select(test("hit your .*limit"))' "$1" | head -1
+}
+
 # find_claude: prints the claude binary to run; with none, says so and fails. The one on PATH wins.
 # A background session's shell has no ~/.local/bin on its PATH, so the installer's location is the fallback.
 find_claude() {
@@ -288,6 +295,9 @@ run_claude() {
     ${CLAUDE_MODEL:+--model "$CLAUDE_MODEL"} --max-budget-usd "${CLAUDE_BUDGET:-1}" \
     --output-format stream-json --verbose \
     --no-session-persistence "$@" </dev/null) > "$CLAUDE_RECORD" 2>&1
+  # A usage limit ends the run without an answer: every later check would fail for that reason, so stop here.
+  local limit; limit=$(usage_limit "$CLAUDE_RECORD")
+  [ -z "$limit" ] || { echo "no test result: the run hit a usage limit, so its checks say nothing about the skill."; echo "$limit"; exit 3; }
   CLAUDE_OUT=$(claude_answer "$CLAUDE_RECORD")
   local g; g=$(guard_check "$CLAUDE_RECORD") || { fail "guard"; echo "$g"; }
 }
