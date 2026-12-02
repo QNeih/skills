@@ -27,7 +27,7 @@ PROJECTS_ROOT=<projects root> bash ${CLAUDE_SKILL_DIR}/project.sh
 
 `<dir>` is its `dir:` line: the main checkout, or the project folder without git. **Git** means `git -C <dir> rev-parse` succeeds (a session started in a linked worktree runs plain `git rev-parse` in its own folder). Its `board:` line is the board: `github`, `jira`, or another tracker's link or text; `repo:` is the GitHub board's repo (`owner/name`, the code repo). `board: none` or `project: none` → no board from the lookup; go on.
 
-**Session started in a linked worktree** (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`): it runs every command of steps 1–10 in its own folder. Rule for such a session: one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout.
+**Session started in a linked worktree** (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`): one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout.
 
 Find the ticket's **ticket files** with the script that owns their layout and **ticket header**:
 

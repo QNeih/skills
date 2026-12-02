@@ -66,7 +66,7 @@ Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktre
    It fetches `origin`, adds `<wt>` when this session is in the main checkout, cuts `<branch>` from `origin/<base>` (else the local `<base>`) or checks out the existing one, deletes the `worktree-<id>` branch a dashboard-made worktree started on, and pushes the branch. Its lines:
    - `worktree: <path>`, the last line → the folder the ticket's work happens in.
      - The folder this session started in (`<wt>`, or a linked worktree of its own) → stay. This session runs every git command and all route work right there, as one plain command per call for any line that contains `git`, even in a path or an argument: no `git -C <dir>` to the main checkout, no `&&`, `;` or pipe.
-     - Else this session started in the main checkout → `cd <path>`. From here on the ticket's code work happens in `<wt>`: commands as `cd <wt> && …` or `git -C <wt> …`, file edits by absolute path under `<wt>`. `<dir>` stays the main checkout; the **ticket files** go in `<wt>` too (step 5). No EnterWorktree: it would make the main checkout read-only for this session.
+     - Else this session started in the main checkout, so it may chain → `cd <path>`. From here on the ticket's code work happens in `<wt>`: commands as `cd <wt> && …` or `git -C <wt> …`, file edits by absolute path under `<wt>`. `<dir>` stays the main checkout; the **ticket files** go in `<wt>` too (step 5). No EnterWorktree: it would make the main checkout read-only for this session.
    - `reused: branch <branch>` → the branch existed already; say so.
    - `kept: branch worktree-<id> — <reason>` → report it as could not fix, with that reason.
    - A last line `stop: <reason>` (exit 3) → nothing is cut; stop and ask Quinn:
