@@ -79,6 +79,16 @@ chmod +x "$FIX/failbin/gh"
 err=$(PATH="$FIX/failbin:$PATH" t create --title "Half" --body "b" 2>&1) && fail "create: a failed Project add fails" \
   || expect "create: a failed Project add names the created issue" "$err" "tickets.sh: create: issue 12 exists (https://github.com/QuinnNei/acme/issues/12) but was not added to Project 4"
 grep -q 'addBlockedBy\|--label' "$GH_LOG" && fail "create: no labels or blockers when none given" || pass "create: no labels or blockers when none given"
+# the Project already added the issue itself: the add error counts as added, blockers are still set
+mkdir -p "$FIX/dupbin"
+printf '#!/usr/bin/env bash\ncase "$*" in "project item-add"*) echo "GraphQL: Content already exists in this project (addProjectV2ItemById)" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/dupbin/gh"
+chmod +x "$FIX/dupbin/gh"
+: > "$GH_LOG"
+out=$(PATH="$FIX/dupbin:$PATH" t create --title "Auto" --body "b" --blocked-by 3 2>&1) \
+  && expect "create: an issue already on the Project prints the number" "$out" "12" \
+  || fail "create: an issue already on the Project succeeds"
+grep -q '^api graphql -F issueId=ID12 -F blockingIssueId=ID3 ' <<<"$(gh_calls)" \
+  && pass "create: blockers set when the Project already had the issue" || fail "create: blockers set when the Project already had the issue"
 
 # close: with comment; not planned when no code
 : > "$GH_LOG"

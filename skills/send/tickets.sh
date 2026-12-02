@@ -143,8 +143,13 @@ case $cmd in
     url=$(gh issue create "${args[@]}")
     n=${url##*/}
     # the issue exists from here on: a later failure names it, so the caller does not create it again
-    gh project item-add "$NUM" --owner "$OWNER" --url "$url" >/dev/null ||
-      die "create: issue $n exists ($url) but was not added to Project $NUM"
+    # the Project may add the issue itself; that error means it is already on the Project
+    if ! add_err=$(gh project item-add "$NUM" --owner "$OWNER" --url "$url" 2>&1 >/dev/null); then
+      case $add_err in
+        *"already exists in this project"*) ;;
+        *) echo "$add_err" >&2; die "create: issue $n exists ($url) but was not added to Project $NUM" ;;
+      esac
+    fi
     if [ -n "$blocked" ]; then
       IFS=, read -ra bs <<<"$blocked"
       for b in "${bs[@]}"; do
