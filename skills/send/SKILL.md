@@ -200,7 +200,7 @@ VAULT=<vault> bash ${CLAUDE_SKILL_DIR}/decision-note.sh --ticket <ticket.md> --p
 
 - `<vault>`: the `Vault:` path in `~/.claude/CLAUDE.md`. `<project>`: the lookup's `project:` line; `none` → the name of `<dir>`.
 - `--base <base>`: with git, so the note copies every ADR and glossary entry the branch added or changed. `--close`: on a close, with its reason, which the script adds as one more decision line.
-- `note: <path>` → written. The vault stays uncommitted: `brain-sync` commits it daily.
+- `note: <path>` → written. The vault stays uncommitted: the Stop hook running `brain-sync.sh` commits it.
 - `note: none` → nothing to write; keep its `reason:` line for the report.
 - `error: decision line without <label> in <ticket.md>: <line>` → the script wrote no note (a line changed since step 1's check). Repair it as `${CLAUDE_SKILL_DIR}/DECISIONS.md` says and rerun the script.
 - Another `error: <cause>` → could not fix, with that cause.
