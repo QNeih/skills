@@ -6,7 +6,7 @@ argument-hint: "[draft] [notes for the commit and PR wording, or the close reaso
 
 # Send
 
-`/send` ships the current branch: commit, fix its leftovers, rebase onto the base branch, lint, test, push, open or reuse the PR, move the ticket on its board (GitHub: the PR body's `Closes` line closes it on a merge into the default branch; after a merge on send into another base, `/send` closes it), then write the ticket's decision note into the brain, stop the ticket's dev servers and delete the branch, the ticket worktree and the ticket's `.scratch/` and `.handoffs/` files. A ticket whose branch has nothing on it is **closed** instead: no commit, push or PR, the ticket closes with the reason, and the same cleanup runs. Typing `/send` is Quinn's go-ahead to commit, push and delete; there is no review step. Every step runs unless it says stop.
+`/send` ships the current branch: commit, fix its leftovers, rebase onto the base branch, lint, test, push, open or reuse the PR, move the ticket on its board (GitHub: the PR body's `Closes` line closes it on a merge into the default branch; after a merge on send into another base, `/send` closes it), then write the ticket's decision note into the brain, stop the ticket's dev servers and delete the branch, the ticket worktree and the ticket's `.scratch/` and `.handoffs/` files. A ticket whose branch has nothing on it is **closed** instead: no commit, push or PR, the ticket closes with the reason, and the same cleanup runs. Typing `/send` is Quinn's go-ahead to commit, push and delete; there is no review step. Step 2 decides the send's **mode**, and the mode names the steps that run; each of them runs unless it says stop.
 
 `$ARGUMENTS`: the word `draft` → open the PR as draft. Other text → context for the commit and PR wording, or the reason on a close; without git, it may name the ticket id.
 
@@ -25,7 +25,7 @@ The projects root is set in `~/.claude/CLAUDE.md` (a project `CLAUDE.md` may rep
 PROJECTS_ROOT=<projects root> bash ${CLAUDE_SKILL_DIR}/project.sh
 ```
 
-`<dir>` is its `dir:` line: the main checkout, or the project folder without git. **Git** means `git -C <dir> rev-parse` succeeds. Its `board:` line is the board: `github`, `jira`, or another tracker's link or text; `repo:` is the GitHub board's repo (`owner/name`, the code repo); `host:` and `pr:` decide the PR (step 2). `board: none` or `project: none` → no board from the lookup; go on.
+`<dir>` is its `dir:` line: the main checkout, or the project folder without git. **Git** means `git -C <dir> rev-parse` succeeds. Its `board:` line is the board: `github`, `jira`, or another tracker's link or text; `repo:` is the GitHub board's repo (`owner/name`, the code repo). `board: none` or `project: none` → no board from the lookup; go on.
 
 Find the ticket's **ticket files** with the script that owns their layout and **ticket header**:
 
@@ -33,7 +33,7 @@ Find the ticket's **ticket files** with the script that owns their layout and **
 bash ${CLAUDE_SKILL_DIR}/ticket-files.sh find [<id>]
 ```
 
-- **Git**: a session started in the main checkout that works on its ticket in the ticket worktree `/work` made (`<dir>/.claude/worktrees/<id>`) → `cd` there first; steps 1–10 run in it. Run `find` there, with no id. `<branch>` = `git branch --show-current`.
+- **Git**: a session started in the main checkout that works on its ticket in the ticket worktree `/work` made (`<dir>/.claude/worktrees/<id>`) → `cd` there first; steps 1–10 run in it. Run `find` there, with no id.
 - **No git**: run `find` in `<dir>`, with the id when `$ARGUMENTS` names one.
 
 Its lines: `id:`, `ref:`, `branch:`, `base:`, `board:` and `title:` (the ticket header), `root:` (where the files were found: step 10 deletes them there), `folder:`, `ticket:` (the `ticket.md`) and `handoff:`.
@@ -56,22 +56,37 @@ bash ${CLAUDE_SKILL_DIR}/decision-note.sh --check --ticket <ticket.md>
 
 **Done when:** `<dir>`, git or not, and the ticket (id, ref, board) or "no ticket" are known, and with a `ticket.md` the check printed `decisions: ok` or `decisions: none`.
 
-Without git, go to step 8.
-
 ## 2. Preflight
 
-1. **Host**: `<host>` is the lookup's `host:` line (step 1), and its `pr:` line decides; a git checkout without a `host:` line has no `origin`: stop with "no origin to push to". The lookup's `repo:` serves only the `Closes` line. Print the **Host line** now, as this step's first output: `Host: <host>, PR` for `pr: yes`, `Host: <host>, push only` for `pr: no`. A **push-only** send pushes the branch and opens no PR: it ends at step 6, with no `gh pr` or `gh label` call and without steps 7–10. A close (item 8) pushes no code, so it runs the same on every host.
-2. `git fetch origin` (`cannot open '.git/FETCH_HEAD'` → rerun unsandboxed).
-3. `<base>`: `ticket.md`'s `base:`. Else a `hotfix/` branch → `main` or `master`, whichever is on `origin`; else `develop` if `origin/develop` exists, else `main` or `master`.
-4. `git diff --cached --quiet` fails → stop and ask: unstage (`git restore --staged .`) or say how to treat the staged hunks.
-5. **Port change**: `git diff -- .claude/launch.json` prints a diff, and every changed line differs from the line it replaces only in a number → `git restore .claude/launch.json`. That is a dev server's port moved for this session: it is never committed, and left in place it blocks the worktree's removal in step 10. The diff changes anything else → stop and ask which lines to commit.
-6. **Change set**: `git status --porcelain --untracked-files=all`, minus every path under `.scratch/` or `.handoffs/`.
-7. **Branch commits**: `git rev-list origin/<base>..HEAD`, pushed or not. Commits already on `origin` still need their PR, board move and cleanup.
-8. Change set and branch commits both empty:
-   - No ticket → stop and print this line as is: `Nothing to send: <branch> has no changes against <base>.`
-   - A ticket → this is a **close**. Reason: `$ARGUMENTS` without the word `draft`; empty → ask Quinn for one line and wait, changing nothing before the answer. Skip steps 3–7 and go to step 8 (Board); of step 4, only collect the observations: they are the close's follow-ups, handled in step 8.
+Run in the folder step 1 settled on, with git or without:
 
-**Done when:** the `Host:` line is printed, no hunks are staged, `<base>` is known, and the change set and branch commits are listed, or a close has its reason.
+```bash
+bash ${CLAUDE_SKILL_DIR}/preflight.sh
+```
+
+It fetches `origin` and prints the facts the later steps read:
+
+- `host:`, `branch:` and `base:` → `<host>`, `<branch>` and `<base>`.
+- `run-file: restored` → a dev server's port was moved for this session in `.claude/launch.json`, and the script put the file back; go on. `run-file: edited` → the run file changes more than a port: stop and ask which of its lines to commit, and restore the others. That leaves the file without a diff → run the script again.
+- `staged:` lines → stop and ask: unstage (`git restore --staged .`) or say how to treat the staged hunks.
+- `change:` lines → the **change set**. `commit:` lines → the **branch commits**, pushed or not.
+- An `error:` line (exit 1) → stop and show it. It names `cannot open '.git/FETCH_HEAD'` → rerun the call unsandboxed.
+
+Its last line, `mode:`, is the send's mode. It holds for the whole send, whatever a later command prints. Each mode's steps, in order:
+
+- `pr` → steps 3–11.
+- `push-only` → steps 3–6, then 11. The host takes no PR, so no `gh` call is made, and the branch, the ticket and its files stay as they are.
+- `close` → the ticket's branch has nothing on it. Reason: `$ARGUMENTS` without the word `draft`; empty → ask Quinn for one line and wait, changing nothing before the answer. Then step 4's collecting alone (its observations are the close's follow-ups), then steps 8–11.
+- `no-git` → steps 8–11.
+- `nothing` → no ticket, and nothing on the branch: stop and print this line as is: `Nothing to send: <branch> has no changes against <base>.`
+
+Steps 9 and 10 run only once the send has **landed**: the ticket's outcome is on record. Not landed → skip both and say why.
+
+- `pr`: step 7 ended with an `OPEN` PR or one it merged, whatever step 8 did.
+- `close`: step 8 closed or moved the ticket, or Quinn answered `leave`.
+- `no-git`: step 8 left the ticket closed (or the item done).
+
+**Done when:** the script printed its `mode:` line, no hunks are staged, the run file holds no edit Quinn has not decided on, and a close has its reason.
 
 ## 3. Commit
 
@@ -102,7 +117,7 @@ A **follow-up** is a leftover that stays unfixed: an observation, or a could not
 
 `<what, where>` names the place (file, command or component) and the fault. The ref follows `Follow-up:` directly, and the line is worded without `close`, `fix` or `resolve` in any form, so a merge leaves the filed ticket open.
 
-A follow-up that is not handled (a stop before step 7, or a close whose ticket neither closed nor moved) → with a ticket, append it to `.handoffs/HANDOFF-<id>.md` as one line, `Unfixed: <what, where>` and for a could not fix its cause, unless the handoff already holds it. The next `/send` collects it from there.
+A follow-up that is not handled (a stop before step 7, `push-only` mode, or a close whose ticket neither closed nor moved) → with a ticket, append it to `.handoffs/HANDOFF-<id>.md` as one line, `Unfixed: <what, where>` and for a could not fix its cause, unless the handoff already holds it. The next `/send` collects it from there.
 
 None collected → say "no leftovers" and go on.
 
@@ -116,7 +131,7 @@ In this order. A lint or test run that exits non-zero is a breaking leftover: fi
 
 - Conflict → resolve it with the Skill tool `resolving-merge-conflicts`. A hunk that `ticket.md` and both sides leave undecided → `git rebase --abort`, stop and name the conflicting files.
 - It fails for another reason → stop and show the output.
-- `git rev-list origin/<base>..HEAD` prints nothing afterwards (`<base>` already holds every change) → the branch has nothing on it: apply step 2's rule for an empty change set with no branch commits.
+- `git rev-list origin/<base>..HEAD` prints nothing afterwards (`<base>` already holds every change) → the branch has nothing on it: run step 2's script again and follow its new mode.
 
 **Lint**
 
@@ -133,10 +148,9 @@ Paths: `git diff --name-only origin/<base>...HEAD` that still exist. This covers
 
 ## 6. Push
 
-1. `git push --force-with-lease -u origin HEAD` (`Operation not permitted` → rerun unsandboxed). The lease is there because the rebase may have rewritten commits that `/work` already pushed. Fails → stop and show the output.
-2. The Host line says push only → the send ends here: print `PR on <host> not supported`, then the report (step 11). The branch, the ticket and its files stay as they are.
+`git push --force-with-lease -u origin HEAD` (`Operation not permitted` → rerun unsandboxed). The lease is there because the rebase may have rewritten commits that `/work` already pushed. Fails → stop and show the output.
 
-**Done when:** `origin/<branch>` equals `HEAD`, and the Host line says PR or the stop is printed.
+**Done when:** `origin/<branch>` equals `HEAD`.
 
 ## 7. PR
 
@@ -168,7 +182,7 @@ Then `gh pr edit <url> --body` writes the body with the new and changed lines: o
 
 ## 8. Board
 
-Runs after a successful push on a host that takes a PR, even if the PR step failed; on a close, right after step 2; without git, right after step 1. No ticket → skip and say so.
+No ticket → skip and say so. In `pr` mode it runs even when step 7 ended without a PR: the branch is pushed.
 
 - **GitHub**: follow `${CLAUDE_SKILL_DIR}/GITHUB-SEND.md`. With a PR, the only write to the sent ticket is the close after a merge into a non-default base.
 - **Jira** → `Code Review`, through the claude.ai Atlassian MCP (`cloudId` from `getAccessibleAtlassianResources`):
@@ -187,12 +201,7 @@ Runs after a successful push on a host that takes a PR, even if the PR step fail
 
 ## 9. Decision note
 
-A **decision note** is a source in the brain's `raw/<Name>/` folder: the ticket's decision lines, and the ADRs and glossary entries the branch added or changed. This step runs with a ticket, when:
-
-- **Git**: step 7 ended with an `OPEN` PR or one it merged; on a close, step 8 closed or moved the ticket (or Quinn answered `leave`).
-- **No git**: step 8 left the ticket closed (or the item done).
-
-Otherwise skip and say why. With git, run it where steps 2–8 ran, on `<branch>`, before step 10's `git fetch`: the ADR and glossary diff needs `origin/<base>` as it was before a merge on send.
+A **decision note** is a source in the brain's `raw/<Name>/` folder: the ticket's decision lines, and the ADRs and glossary entries the branch added or changed. For a landed send (step 2) with a ticket; no ticket → skip and say so. With git, run it where steps 2–8 ran, on `<branch>`, before step 10's `git fetch`: the ADR and glossary diff needs `origin/<base>` as it was before a merge on send.
 
 ```bash
 VAULT=<vault> bash ${CLAUDE_SKILL_DIR}/decision-note.sh --ticket <ticket.md> --project <project> [--base <base>] [--close "<reason>"]
@@ -209,7 +218,9 @@ VAULT=<vault> bash ${CLAUDE_SKILL_DIR}/decision-note.sh --ticket <ticket.md> --p
 
 ## 10. Clean up
 
-- **Git**: runs when step 7 ended with an `OPEN` PR or one it merged, even if step 8 failed; on a close, only when step 8 closed or moved the ticket (or Quinn answered `leave`), since nothing else records the ticket. Otherwise skip and say why.
+For a landed send (step 2).
+
+- **Git** (`pr` and `close`):
   1. Dev servers, with a ticket: the ticket worktree `<dir>/.claude/worktrees/<id>` exists → `bash ${CLAUDE_SKILL_DIR}/stop-servers.sh <dir>/.claude/worktrees/<id>`. It stops every process that listens on a TCP port from inside that folder and the compose projects its run file starts, and prints one `stopped:` line each. A `skipped:` line → put it in the report. An `error:` line → show it and stop. No ticket worktree (the ticket was worked in the main checkout) → stop nothing and say so: a server listening there may be one Quinn runs.
   2. Finish the branch, from the folder steps 2–9 ran in, as one plain command:
 
@@ -223,16 +234,16 @@ VAULT=<vault> bash ${CLAUDE_SKILL_DIR}/decision-note.sh --ticket <ticket.md> --p
      - `claude rm <session id> — <path>` → a background session works in the ticket worktree (this one, when it was started with `claude --bg -w <id>`), so the worktree goes with the session: report the command `claude rm <session id>` for Quinn to run (dashboard: `a a`). `uncommitted:` lines beside it → name those files too: `claude rm` refuses while they exist.
      - A last line `stop: <reason>` (exit 3) → stop and show the output. Either `origin` lacks commits of `<branch>` and nothing is deleted yet, or files are left in the ticket worktree: its `uncommitted:` lines name them. Once Quinn has cleared the cause, the same command finishes what is left.
      - An `error: <cause>` line → stop and show it. It names `cannot open '.git/FETCH_HEAD'` → rerun the call unsandboxed.
-- **No git**: runs when step 8 left the ticket closed (or the item done): `bash ${CLAUDE_SKILL_DIR}/ticket-files.sh remove <id> --root <root>`, `<root>` the `root:` line of step 1's `find` (no `root:` line → leave out `--root`). It prints one `removed:` line per path; other tickets' files stay. Otherwise keep the files and say why.
+- **No git** (`no-git`): `bash ${CLAUDE_SKILL_DIR}/ticket-files.sh remove <id> --root <root>`, `<root>` the `root:` line of step 1's `find` (no `root:` line → leave out `--root`). It prints one `removed:` line per path; other tickets' files stay.
 
-**Done when:** with git, `worktree.sh finish` printed no `stop:` or `error:` line and each of its `kept:` and `claude rm` lines is noted for the report, or its stop or error is shown; without git, `ticket-files.sh remove` printed its lines, or the report says why the files stay.
+**Done when:** with git, `worktree.sh finish` printed no `stop:` or `error:` line and each of its `kept:` and `claude rm` lines is noted for the report, or its stop or error is shown; without git, `ticket-files.sh remove` printed its lines; or the skip is noted.
 
 ## 11. Report
 
 - commits, one subject each (leftover fixes and lint commit included)
 - rebase: "up to date", or the `origin/<base>` commit it moved onto and the files whose conflicts were resolved
 - tests: the script that ran, or that the project has none
-- PR URL, new or reused, and whether it was merged on send; on a close, "closed without code" and the reason
+- the mode, then: PR URL, new or reused, and whether it was merged on send; `push-only` → this line as is: `PR on <host> not supported`; on a close, "closed without code" and the reason
 - decisions: "from the ticket", or the decision lines step 1 wrote, one each, or that it wrote `none` because the work held no choice; and each line it rewrote
 - decision note: its path, or "no decision note" and the `reason:` or `error:` line
 - other open PRs that conflict (number, title, branch) or are not yet checked; none → "no other PR conflicts"
@@ -242,7 +253,7 @@ VAULT=<vault> bash ${CLAUDE_SKILL_DIR}/decision-note.sh --ticket <ticket.md> --p
 - the ticket worktree: removed, or the `claude rm <session id>` command that removes it with its session, and any files that block that
 - what it could not fix, each with its cause, or "nothing left unfixed"
 - follow-ups, one line each, or "no follow-ups"; for each, the first case that fits:
-  - not handled → "not filed", why (the stop, or the failed close), and that the handoff holds it
+  - not handled → "not filed", why (the stop, `push-only` mode, or the failed close), and that the handoff holds it
   - a filed ticket → `<KEY>-<m>: <what>`, `<KEY>` the lookup's `key:` (without a key `#<m>: <what>`), and whether this run or an earlier one filed it
   - its filing failed → "not filed", with the cause as could not fix
   - any other board → listed, with "from an earlier send" when its line was already in the PR body; the report's last line then asks Quinn: `File a ticket for which of these follow-ups?`

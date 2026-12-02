@@ -56,6 +56,14 @@ _Avoid_: still open, known issue
 Ending a ticket without code, for example because it turned out already fixed or obsolete. The reason is recorded on the ticket.
 _Avoid_: cancel, abandon, drop
 
+**Send mode**:
+What one `/send` run does, decided once by its preflight script from the state of the folder: `pr` (push and open or reuse a PR), `push-only` (the host takes no PR), `close`, `no-git` (a project folder without git), or `nothing` (no ticket and nothing on the branch).
+_Avoid_: route, path, send type
+
+**Landed**:
+A send whose outcome for the ticket is on record: its PR is open or merged, or the ticket is closed or moved. Only a landed send writes the decision note and cleans up.
+_Avoid_: done, shipped, finished
+
 **Script test**:
 A check of one of a skill's scripts against fixed inputs, with no model involved.
 _Avoid_: unit test, bash test
