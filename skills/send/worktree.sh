@@ -81,6 +81,8 @@ fail() { echo "error: $1"; exit 1; }
 stop() { echo "stop: $1"; exit 3; }
 # first <output>: its `fatal:` or `error:` line, else its first line
 first() { local l; l=$(grep -m1 -E '^(fatal|error): ' <<<"$1") || l=$(head -1 <<<"$1"); echo "${l:-no message}"; }
+# shell_path <path>: a path git printed, in the form pwd prints (git for Windows prints C:/...)
+shell_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s\n' "$1"; fi; }
 
 # layout: sets dir (the main checkout), top (the worktree this runs in), origin=1 when there is
 # an origin and github=1 when it is on github.com (https, ssh and scp-like URLs)
@@ -99,7 +101,8 @@ has_branch() { git rev-parse -q --verify "refs/heads/$1" >/dev/null; }
 on_origin() { git rev-parse -q --verify "refs/remotes/origin/$1" >/dev/null; }
 # branch_worktree <branch>: the worktree that has the branch checked out; nothing when none has
 branch_worktree() {
-  git worktree list --porcelain | awk -v b="branch refs/heads/$1" '/^worktree / { p = substr($0, 10) } $0 == b { print p; exit }'
+  git worktree list --porcelain | awk -v b="branch refs/heads/$1" '/^worktree / { p = substr($0, 10) } $0 == b { print p; exit }' |
+    while IFS= read -r p; do shell_path "$p"; done
 }
 
 # unpushed <rev> [<ref>…]: a commit of <rev> that is on no origin ref and on none of the refs;
@@ -366,7 +369,7 @@ cmd_prune() {
   path=; branch=; locked=0
   while IFS= read -r line; do
     case $line in
-      'worktree '*) path=${line#worktree } ;;
+      'worktree '*) path=$(shell_path "${line#worktree }") ;;
       'branch refs/heads/'*) branch=${line#branch refs/heads/} ;;
       locked*) locked=1 ;;
       '') [ -z "$path" ] || judge "$path" "$branch" "$locked"; path=; branch=; locked=0 ;;
