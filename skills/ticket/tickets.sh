@@ -7,7 +7,7 @@
 #                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
 #   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
 #                                        newest first; same line format as list
-#   tickets.sh show <n>               one JSON object: number, title, body, state, status,
+#   tickets.sh show <n>                  one JSON object: number, title, body, state, status,
 #                                        labels (names), comments ({author, body}),
 #                                        blockers ({ref: owner/name#n, state})
 #   tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens);
@@ -106,8 +106,17 @@ case $cmd in
     ;;
   show)
     n=$(num "${1:?ticket number}")
-    issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state 2>/dev/null) ||
-      die "$n is not an issue of $REPO (a pull request, or it does not exist)"
+    # gh says "Could not resolve to an issue" for a pull request or a missing number; any other
+    # failure (login, network, rate limit) passes gh's own error through
+    errf=$(mktemp)
+    if ! issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state 2>"$errf"); then
+      err=$(cat "$errf"); rm -f "$errf"
+      grep -qi 'could not resolve to an issue' <<<"$err" &&
+        die "$n is not an issue of $REPO (a pull request, or it does not exist)"
+      [ -z "$err" ] || echo "$err" >&2
+      exit 1
+    fi
+    rm -f "$errf"
     item=$(item_of "$n") || exit 1
     status=$(jq -r '.status // ""' <<<"${item:-null}")
     jq --arg status "$status" --argjson blockers "$(blockers "$n")" '

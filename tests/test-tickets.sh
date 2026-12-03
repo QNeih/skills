@@ -47,9 +47,14 @@ expect "show: state" "$(jq -r .state <<<"$out")" "OPEN"
 
 # show: a number that is no issue (a pull request, or none) stops with one message, no jq noise
 mkdir -p "$FIX/nobin"
-printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "gh: Could not resolve to an issue" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/nobin/gh"
+printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "GraphQL: Could not resolve to an Issue with the number of 77. (repository.issue)" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/nobin/gh"
 chmod +x "$FIX/nobin/gh"
 err=$(PATH="$FIX/nobin:$PATH" t show 77 2>&1) && fail "show: a non-issue fails" || expect "show: a non-issue says so" "$err" "tickets.sh: 77 is not an issue of QuinnNei/acme (a pull request, or it does not exist)"
+# any other gh failure (here a lapsed login) passes gh's own error through
+mkdir -p "$FIX/authbin"
+printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/authbin/gh"
+chmod +x "$FIX/authbin/gh"
+err=$(PATH="$FIX/authbin:$PATH" t show 2 2>&1) && fail "show: a gh failure fails" || expect "show: a gh failure shows gh's error" "$err" "To get started with GitHub CLI, please run:  gh auth login"
 
 # recent: the newest issues, one per line like list
 gh_can 'issue list --repo QuinnNei/acme --state all -L 5 --json number,title,labels' '[{"number":9,"title":"Newest","labels":[{"name":"bug"},{"name":"urgent"}]},{"number":8,"title":"Older","labels":[]}]'
