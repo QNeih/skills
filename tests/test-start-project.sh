@@ -2,6 +2,7 @@
 # start-project: runnable.sh says whether a folder has something to run; start.py starts the run file's
 # entries detached, keeps a port another folder holds by moving the entry, and waits for the ports.
 . "$(dirname "$0")/lib.sh"
+macos_only "start.py finds listeners with lsof"
 fixture_new
 runnable="$REPO_DIR/skills/start-project/runnable.sh"
 start="$REPO_DIR/skills/start-project/start.py"

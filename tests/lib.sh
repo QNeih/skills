@@ -8,6 +8,9 @@ fail() { printf 'FAIL %s\n' "$1"; FAILS=$((FAILS + 1)); }
 # expect <name> <haystack> <line>: haystack has the exact line
 expect() { grep -qxF -- "$3" <<<"$2" && pass "$1" || { fail "$1"; printf '     want: %s\n     got:\n%s\n' "$3" "$(sed 's/^/       /' <<<"$2")"; }; }
 done_testing() { [ "$FAILS" -eq 0 ]; }
+# macos_only <what needs macOS>: on any other system, prints one skip line and ends the test file with
+# exit 0, so a run there passes without testing what cannot work there.
+macos_only() { [ "$(uname -s)" = Darwin ] || { printf 'skip %s: %s (macOS only)\n' "$(basename "$0")" "$1"; exit 0; }; }
 
 # --- Fixture builder: a throwaway vault and projects root under /tmp ---
 # fixture_new: sets FIX, VAULT, PROJECTS_ROOT (exported, real paths)

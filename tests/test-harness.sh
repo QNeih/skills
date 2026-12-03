@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The claude -p harness parts that run without claude: skill install, fixture CLAUDE.md, sandbox and guard, claude lookup.
 . "$(dirname "$0")/lib.sh"
+macos_only "the claude -p sandbox uses sandbox-exec"
 fixture_new
 
 src=$(mktemp -d /tmp/skills-test-src.XXXXXX); trap 'rm -rf "$FIX" "$src"' EXIT

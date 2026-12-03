@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # send/stop-servers.sh: stops the listeners inside one ticket worktree, and nothing else.
 . "$(dirname "$0")/lib.sh"
+macos_only "stop-servers.sh finds listeners with lsof"
 fixture_new
 stop="$REPO_DIR/skills/send/stop-servers.sh"
 pids=

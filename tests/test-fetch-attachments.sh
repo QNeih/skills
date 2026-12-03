@@ -3,6 +3,7 @@
 # ones over --max-mb, and stops with a setup hint when the Keychain item is missing.
 # Offline: the site is a file:// folder and a fake `security` on PATH stands in for the Keychain.
 . "$(dirname "$0")/lib.sh"
+macos_only "fetch_attachments.py reads its token from the Keychain"
 fixture_new
 fetch="$REPO_DIR/skills/work/fetch_attachments.py"
 site="$FIX/jira" files="$FIX/files" out_dir="$FIX/out"
