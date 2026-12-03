@@ -11,6 +11,10 @@ done_testing() { [ "$FAILS" -eq 0 ]; }
 # macos_only <what needs macOS>: on any other system, prints one skip line and ends the test file with
 # exit 0, so a run there passes without testing what cannot work there.
 macos_only() { [ "$(uname -s)" = Darwin ] || { printf 'skip %s: %s (macOS only)\n' "$(basename "$0")" "$1"; exit 0; }; }
+# shell_path <path>: a path git printed, in the form pwd prints (git for Windows prints C:/...)
+shell_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s\n' "$1"; fi; }
+# On Windows `python3` can be the Store's placeholder that runs nothing: use `python` there.
+python3 -c '' 2>/dev/null || ! command -v python >/dev/null || python3() { python "$@"; }
 
 # --- Fixture builder: a throwaway vault and projects root under /tmp ---
 # fixture_new: sets FIX, VAULT, PROJECTS_ROOT (exported, real paths)
