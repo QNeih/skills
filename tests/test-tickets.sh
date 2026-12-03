@@ -45,6 +45,21 @@ expect "show: blockers" "$(jq -c .blockers <<<"$out")" '[{"ref":"QuinnNei/acme-c
 expect "show: status from the Project" "$(jq -r .status <<<"$out")" "Todo"
 expect "show: state" "$(jq -r .state <<<"$out")" "OPEN"
 
+# show: a number that is no issue (a pull request, or none) stops with one message, no jq noise
+mkdir -p "$FIX/nobin"
+printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "gh: Could not resolve to an issue" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/nobin/gh"
+chmod +x "$FIX/nobin/gh"
+err=$(PATH="$FIX/nobin:$PATH" t show 77 2>&1) && fail "show: a non-issue fails" || expect "show: a non-issue says so" "$err" "tickets.sh: 77 is not an issue of QuinnNei/acme (a pull request, or it does not exist)"
+
+# recent: the newest issues, one per line like list
+gh_can 'issue list --repo QuinnNei/acme --state all -L 5 --json number,title,labels' '[{"number":9,"title":"Newest","labels":[{"name":"bug"},{"name":"urgent"}]},{"number":8,"title":"Older","labels":[]}]'
+gh_can 'issue list --repo QuinnNei/acme --state all -L 2 --json number,title,labels' '[{"number":9,"title":"Newest","labels":[]}]'
+out=$(t recent)
+expect "recent: newest first with labels" "$(sed -n 1p <<<"$out")" $'9\tbug,urgent\tNewest'
+expect "recent: no labels" "$(sed -n 2p <<<"$out")" $'8\t\tOlder'
+expect "recent: takes a count" "$(t recent 2)" $'9\t\tNewest'
+t recent x >/dev/null 2>&1 && fail "recent: a bad count fails" || pass "recent: a bad count fails"
+
 # status: option ids from the Project's Status field
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'
 gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F0","name":"Title"},{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"}]}]}'

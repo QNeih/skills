@@ -5,7 +5,9 @@
 # Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; output is always <n>.
 #   tickets.sh list                      unblocked To do tickets, urgent first, then lowest number;
 #                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
-#   tickets.sh show <n>                  one JSON object: number, title, body, state, status,
+#   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
+#                                        newest first; same line format as list
+#   tickets.sh show <n>               one JSON object: number, title, body, state, status,
 #                                        labels (names), comments ({author, body}),
 #                                        blockers ({ref: owner/name#n, state})
 #   tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens);
@@ -95,9 +97,17 @@ case $cmd in
         printf '%s\t%s\t%s\n' "$n" "$labels" "$title"
     done || true
     ;;
+  recent)
+    # open and closed issues, never pull requests
+    count=${1:-5}
+    case $count in ''|*[!0-9]*|0) die "recent: the count must be a positive number" ;; esac
+    gh issue list --repo "$REPO" --state all -L "$count" --json number,title,labels |
+      jq -r '.[] | "\(.number)\t\([.labels[].name] | join(","))\t\(.title)"'
+    ;;
   show)
     n=$(num "${1:?ticket number}")
-    issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state)
+    issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state 2>/dev/null) ||
+      die "$n is not an issue of $REPO (a pull request, or it does not exist)"
     item=$(item_of "$n") || exit 1
     status=$(jq -r '.status // ""' <<<"${item:-null}")
     jq --arg status "$status" --argjson blockers "$(blockers "$n")" '
@@ -191,5 +201,5 @@ case $cmd in
     gh issue close "$n" --repo "$REPO" --comment "$comment" ${reason:+--reason "$reason"} >/dev/null
     echo "closed: $n"
     ;;
-  *) die "usage: tickets.sh list | show <n> | status <n> <status> | create --title T ... | block <n> <ref> | edit <n> [--title T] [--body B] | close <n> --comment TEXT" ;;
+  *) die "usage: tickets.sh list | recent [count] | show <n> | status <n> <status> | create --title T ... | block <n> <ref> | edit <n> [--title T] [--body B] | close <n> --comment TEXT" ;;
 esac
