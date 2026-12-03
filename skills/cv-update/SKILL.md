@@ -1,13 +1,13 @@
 ---
 name: cv-update
-description: Review of Quinn's GitHub activity against the CV; proposes changes and edits only after Quinn approves. Runs as a daily scheduled task; also run via /cv-update or "update my CV".
+description: Review of Quinn's GitHub activity against the CV; proposes changes and edits only after Quinn approves. Runs as a weekly scheduled task; also run via /cv-update or "update my CV".
 ---
 
 # CV review
 
 **CV**: `cv/quinn_neihaus_cv.md` under the projects root named in `~/.claude/CLAUDE.md`. No projects root there, or no CV at that path → say which and stop.
 
-**Window**: the range the caller names (the daily task names its own); the last 7 days when none is named.
+**Window**: the range the caller names (the weekly task names its own); the last 7 days when none is named.
 
 ## 1. Gather the window
 
