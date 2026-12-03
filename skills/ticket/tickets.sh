@@ -106,17 +106,19 @@ case $cmd in
     ;;
   show)
     n=$(num "${1:?ticket number}")
-    # gh says "Could not resolve to an issue" for a pull request or a missing number; any other
-    # failure (login, network, rate limit) passes gh's own error through
+    # No issue of that number: gh answers a pull request number with the PR's data (its url has
+    # /pull/), and a missing number with "Could not resolve to an issue". Any other failure (login,
+    # network, rate limit) passes gh's own error through.
+    noissue="$n is not an issue of $REPO (a pull request, or it does not exist)"
     errf=$(mktemp)
-    if ! issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state 2>"$errf"); then
+    if ! issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state,url 2>"$errf"); then
       err=$(cat "$errf"); rm -f "$errf"
-      grep -qi 'could not resolve to an issue' <<<"$err" &&
-        die "$n is not an issue of $REPO (a pull request, or it does not exist)"
+      grep -qi 'could not resolve to an issue' <<<"$err" && die "$noissue"
       [ -z "$err" ] || echo "$err" >&2
       exit 1
     fi
     rm -f "$errf"
+    case $(jq -r '.url // ""' <<<"$issue") in */pull/*) die "$noissue" ;; esac
     item=$(item_of "$n") || exit 1
     status=$(jq -r '.status // ""' <<<"${item:-null}")
     jq --arg status "$status" --argjson blockers "$(blockers "$n")" '

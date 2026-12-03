@@ -35,7 +35,7 @@ expect "list: blocked and claimed tickets left out" "$(wc -l <<<"$out" | tr -d '
 expect "list: asks for 200 items" "$(gh_calls | head -1)" "project item-list 4 --owner QuinnNei -L 200 --format json"
 
 # show: one JSON object
-gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state' '{"number":2,"title":"Urgent blocked","body":"Text","state":"OPEN","labels":[{"name":"urgent"}],"comments":[{"author":{"login":"q"},"body":"hi"}]}'
+gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' '{"number":2,"title":"Urgent blocked","body":"Text","state":"OPEN","url":"https://github.com/QuinnNei/acme/issues/2","labels":[{"name":"urgent"}],"comments":[{"author":{"login":"q"},"body":"hi"}]}'
 out=$(t show 2)
 expect "show: number" "$(jq -c .number <<<"$out")" "2"
 expect "show: body" "$(jq -r .body <<<"$out")" "Text"
@@ -45,16 +45,23 @@ expect "show: blockers" "$(jq -c .blockers <<<"$out")" '[{"ref":"QuinnNei/acme-c
 expect "show: status from the Project" "$(jq -r .status <<<"$out")" "Todo"
 expect "show: state" "$(jq -r .state <<<"$out")" "OPEN"
 
-# show: a number that is no issue (a pull request, or none) stops with one message, no jq noise
+# show: a number that is no issue stops with exactly one message (whole output compared, so no jq noise)
+same() { [ "$2" = "$3" ] && pass "$1" || { fail "$1"; printf '     want: %s\n     got:  %s\n' "$3" "$2"; }; }
+notissue="tickets.sh: %s is not an issue of QuinnNei/acme (a pull request, or it does not exist)"
+# a pull request: gh's issue view answers with the PR's data, and the blockers query finds no issue
+gh_can 'issue view 60 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' '{"number":60,"title":"A PR","body":"","state":"OPEN","url":"https://github.com/QuinnNei/acme/pull/60","labels":[],"comments":[]}'
+gh_can "$(bq 60)" '{"data":{"repository":{"issue":null}}}'
+err=$(t show 60 2>&1) && fail "show: a pull request fails" || same "show: a pull request says so, nothing else" "$err" "$(printf "$notissue" 60)"
+# a missing number: gh fails to resolve it
 mkdir -p "$FIX/nobin"
 printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "GraphQL: Could not resolve to an Issue with the number of 77. (repository.issue)" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/nobin/gh"
 chmod +x "$FIX/nobin/gh"
-err=$(PATH="$FIX/nobin:$PATH" t show 77 2>&1) && fail "show: a non-issue fails" || expect "show: a non-issue says so" "$err" "tickets.sh: 77 is not an issue of QuinnNei/acme (a pull request, or it does not exist)"
+err=$(PATH="$FIX/nobin:$PATH" t show 77 2>&1) && fail "show: a missing number fails" || same "show: a missing number says so, nothing else" "$err" "$(printf "$notissue" 77)"
 # any other gh failure (here a lapsed login) passes gh's own error through
 mkdir -p "$FIX/authbin"
 printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/authbin/gh"
 chmod +x "$FIX/authbin/gh"
-err=$(PATH="$FIX/authbin:$PATH" t show 2 2>&1) && fail "show: a gh failure fails" || expect "show: a gh failure shows gh's error" "$err" "To get started with GitHub CLI, please run:  gh auth login"
+err=$(PATH="$FIX/authbin:$PATH" t show 2 2>&1) && fail "show: a gh failure fails" || same "show: a gh failure shows only gh's error" "$err" "To get started with GitHub CLI, please run:  gh auth login"
 
 # recent: the newest issues, one per line like list
 gh_can 'issue list --repo QuinnNei/acme --state all -L 5 --json number,title,labels' '[{"number":9,"title":"Newest","labels":[{"name":"bug"},{"name":"urgent"}]},{"number":8,"title":"Older","labels":[]}]'
@@ -140,7 +147,7 @@ expect "edit: a refused call reaches no gh call" "$([ -z "$(gh_calls)" ] && echo
 # a full item list (200) without the ticket: fails loudly, never "not on the Project"
 fixture_project_flat big 'board: github' 'project: 8' 'repo: QuinnNei/big'
 gh_can 'project item-list 8 --owner QuinnNei -L 200 --format json' "$(jq -nc '{items: [range(1; 201) | {id: "X\(.)", status: "Todo", labels: [], content: {type: "Issue", number: ., title: "t"}}]}')"
-gh_can 'issue view 500 --repo QuinnNei/big --json number,title,body,labels,comments,state' '{"number":500,"title":"x","body":"","state":"OPEN","labels":[],"comments":[]}'
+gh_can 'issue view 500 --repo QuinnNei/big --json number,title,body,labels,comments,state,url' '{"number":500,"url":"https://github.com/QuinnNei/big/issues/500","title":"x","body":"","state":"OPEN","labels":[],"comments":[]}'
 gh_can 'api graphql -F owner=QuinnNei -F name=big -F number=500' "$(blk '')"
 cd "$PROJECTS_ROOT/big" || exit 1
 limit="tickets.sh: ticket 500 not found in the first 200 Project items: the board exceeds the item-list limit"
