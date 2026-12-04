@@ -8,12 +8,20 @@ Quinn's personal Claude Code skills: the ticket flow (`/ticket`, `/work`, `/send
 A project's ticket list: a GitHub Project linked to the project's code repo, where a ticket is an issue in that repo. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A project may have no board at all.
 _Avoid_: vault board, Kanban file, wiki board
 
+**Board file**:
+The one place that says how a skill reaches one kind of board: how to move a ticket to a state, file a new ticket, and write the ticket's link into a PR. There is one per kind of board (GitHub, Jira, any other tracker); everything else a skill does is the same on every board.
+_Avoid_: board adapter, board doc, GITHUB-SEND
+
+**Board state**:
+A named point in a ticket's life that a skill moves it to: **progress** when work starts, **review** when its PR opens, **close** when it is closed, **done** when it is finished without git. Each project can name its own column for each one; every kind of board has a usual name, except where projects differ too much to guess.
+_Avoid_: status, column, transition
+
 **Key**:
 The short capital-letter name of a board, in its Project's title (`skills (SKL)`) and in front of every ticket id (`SKL-12` is issue 12). A board without one uses the bare issue number.
 _Avoid_: prefix, project code
 
 **Settings file**:
-`.claude/project.md` in a project's main checkout. Its front matter names the board, the Project's number and owner, the key, and per-project choices such as the Sentry projects.
+`.claude/project.md` in a project's main checkout. Its front matter names the board, the Project's number and owner, the key, and per-project choices such as the board states, whether follow-ups are filed as tickets, and the Sentry projects.
 _Avoid_: project note, wiki settings, config
 
 **Run file**:
