@@ -43,7 +43,8 @@ One new ticket per call: `createJiraIssue` with `projectKey` `<key>`, `issueType
 
 ## Link
 
-The PR body's link line: `Jira: <link>`, the `board:` link of `ticket.md`; without `ticket.md`, `https://<site>/browse/<ref>`. Jira links the branch and the PR by the key in the branch name.
+- PR title: `<ref>: <gist of the change>`.
+- The PR body's link line: `Jira: <link>`, the `board:` link of `ticket.md`; without `ticket.md`, `https://<site>/browse/<ref>`. Jira links the branch and the PR by the key in the branch name.
 
 After a merge on send: as for an open PR.
 

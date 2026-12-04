@@ -16,8 +16,8 @@ How to read a ticket's place from `$T show`:
 
 Moves ticket `<n>` to the state `<state>`, with the step's comment:
 
-- `<state>` is `Done` (any case): closing the issue moves it to Done on the Project. `$T close <n> --comment "<comment>"`, with `--not-planned` added for a close without code. It prints `closed: <n>`.
-- Any other state → `$T status <n> "<state>"`, the Project's Status option of that name. It prints `<n>: <Status>`. The comment is left out: the issue's timeline already shows the PR.
+- A step that ends the ticket (a close without code, done without git, a merge) → close the issue with the comment, so the reason is on the ticket: `$T close <n> --comment "<comment>"`, with `--not-planned` added for a close without code. It prints `closed: <n>`. Closing moves the issue to Done on the Project; `<state>` is another column (any case) → then `$T status <n> "<state>"`.
+- Any other step (`progress`, `review`) → `$T status <n> "<state>"`, the Project's Status option of that name. It prints `<n>: <Status>`. The comment is left out: the issue's timeline already shows the PR.
 
 A failure → report its output as could not fix.
 
@@ -38,7 +38,9 @@ A failure, by its output:
 
 ## Link
 
-The PR body's link line: `Closes <repo>#<n>`. When the PR merges into the repo's default branch, it closes the issue, and the Project moves a closed issue to Done.
+- PR title: `<id>: <gist of the change>` (`SKL-12: …`).
+- The PR body's link line: `Closes <repo>#<n>`. When the PR merges into the repo's default branch, it closes the issue, and the Project moves a closed issue to Done.
+- Report, while the PR is open: "closes on merge".
 
 After a merge on send, the PR's base decides:
 

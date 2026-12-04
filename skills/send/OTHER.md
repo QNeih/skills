@@ -30,7 +30,8 @@ One new item per call, in the board's project: the title, and the body as its de
 
 ## Link
 
-The PR body's link line: on Azure Boards the ref alone (`AB#1234`), which links the item; on another tracker, the item's link.
+- PR title: `<ref>: <gist of the change>`.
+- The PR body's link line: on Azure Boards the ref alone (`AB#1234`), which links the item; on another tracker, the item's link.
 
 After a merge on send: as for an open PR.
 

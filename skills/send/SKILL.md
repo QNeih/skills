@@ -45,7 +45,7 @@ Its lines: `id:`, `ref:`, `branch:`, `base:`, `board:` and `title:` (the ticket 
 - `id: none` → no ticket. With git: the PR goes out without one, no board move, no ticket files deleted. Say so. Without git: stop and print this line as is: `Nothing to send: no ticket in <dir>/.scratch.`
 - `candidate:` lines (exit 3, no git only) → keep the ones whose ticket is in the project's `progress` state on the board (below; GitHub: `bash ${CLAUDE_SKILL_DIR}/tickets.sh show <n>` prints `status`); exactly one → run `find` again with its id, otherwise list them and ask.
 
-The board is the lookup's `board:`; `ticket.md`'s `board:` link names the Jira site and project. The steps are the same on every board. What a board does lives in its **board file**: its **Move** (the ticket to a state, with a comment), **File** (a new ticket) and **Link** (the ticket's line in a PR body).
+The board is the lookup's `board:`; `ticket.md`'s `board:` link names the Jira site and project. The steps are the same on every board. What a board does lives in its **board file**: its **Move** (the ticket to a state, with a comment), **File** (a new ticket) and **Link** (the PR's title and the ticket's line in its body).
 
 | Board | Board file |
 | --- | --- |
@@ -178,7 +178,7 @@ gh pr create --base <base> --assignee @me [--label <label>] --title "<title>" --
 
 - `--draft`: only when `$ARGUMENTS` has the word `draft`.
 - Label from `<branch>`'s prefix, case-insensitive: `hotfix/` → `hotfix`; `bugfix/` → `bugfix`; `feature/` → `feature`, else `enhancement`. Take the first of these that `gh label list` shows. None exists, or another prefix → open without a label and say so.
-- Title: `<ref>: <gist of the change>`; on GitHub `<id>: <gist of the change>` (`SKL-12: …`); no ticket → the gist alone.
+- Title: as the board file's **Link** says; no ticket → the gist of the change alone.
 - Body: `## Summary` bullets from `ticket.md` and the commit subjects, then the board file's **Link** line, last. No ticket → no link line.
 
 **Follow-ups**, once the PR exists. Compare each of step 4's follow-ups with the `Follow-up:` lines of the PR body. A line is that follow-up's line when it names the same place and the same fault; a line about another place or another fault is not.
@@ -262,14 +262,14 @@ For a landed send (step 2).
 - decisions: "from the ticket", or the decision lines step 1 wrote, one each, or that it wrote `none` because the work held no choice; and each line it rewrote
 - decision note: its path, or "no decision note" and the `reason:` or `error:` line
 - other open PRs that conflict (number, title, branch) or are not yet checked; none → "no other PR conflicts"
-- board state of the ticket: its new state, or the state it kept and why; on GitHub with an open PR, also "closes on merge"
+- board state of the ticket: its new state, or the state it kept and why; with an open PR, also the report line the board file's **Link** gives, where it has one
 - stopped dev servers, one `stopped:` line each, or why none were stopped
 - from `worktree.sh finish`: deleted branches (local and, on a close, on origin), current branch or detached `HEAD`, removed paths
 - the ticket worktree: removed, or the `claude rm <session id>` command that removes it with its session, and any files that block that
 - what it could not fix, each with its cause, or "nothing left unfixed"
 - follow-ups, one line each, or "no follow-ups"; for each, the first case that fits:
   - not handled → "not filed", why (the stop, `push-only` mode, or the failed close), and that the handoff holds it
-  - a filed ticket → `<id>: <what>`, `<id>` the new ticket's id as the board file's **File** names it (GitHub: `<KEY>-<m>`, without a key `#<m>`), and whether this run or an earlier one filed it
+  - a filed ticket → `<id>: <what>`, `<id>` the new ticket's id as the board file's **File** names it, and whether this run or an earlier one filed it
   - its filing failed → "not filed", with the cause as could not fix
   - `followups` is `ask` → listed, with "from an earlier send" when its line was already in the PR body; the report's last line then asks Quinn: `File a ticket for which of these follow-ups?`
 - session and base branches kept and why (`kept: branch` lines); fast-forwarded branches (`updated: branch` lines)
