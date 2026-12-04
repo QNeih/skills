@@ -21,7 +21,7 @@ The short capital-letter name of a board, in its Project's title (`skills (SKL)`
 _Avoid_: prefix, project code
 
 **Settings file**:
-`.claude/project.md` in a project's main checkout. Its front matter names the board, the Project's number and owner, the key, and per-project choices such as the board states, whether follow-ups are filed as tickets, and the Sentry projects.
+`.claude/project.md` in a project's main checkout. Its front matter names the board, the Project's number and owner, the key, and per-project choices such as the board states, whether follow-ups are filed as tickets, and the Sentry projects. Committed in my own repos; in a customer repo (origin's owner is someone else) it stays on this machine and is never committed.
 _Avoid_: project note, wiki settings, config
 
 **Run file**:
@@ -85,7 +85,7 @@ One person's private Obsidian vault across all projects, kept as a git repo and 
 _Avoid_: second brain, knowledge base
 
 **Wiki**:
-One project's shared knowledge: Markdown pages in a private repo of their own, cloned inside each team member's brain. Optional, and pages only: the board and the settings live in the code repo.
+One project's shared knowledge: Markdown pages in a private repo of their own, cloned inside each team member's brain. Optional, and pages only: the board lives with the code repo, and the settings in its checkout.
 _Avoid_: docs, knowledge base, GitHub wiki
 
 **Source log**:

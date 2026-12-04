@@ -59,7 +59,7 @@ What differs per project is a value in the **settings file**. A **board state** 
 bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> <name>
 ```
 
-It prints the project's value, else the usual one for the kind of board. Nothing printed for a board state → ask Quinn once: "Which state does <what the step does: a PR opening, closing a ticket without code, finishing it without git> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <name> "<answer>"`; a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save, and treat `followups` as `ask`.
+It prints the project's value, else the usual one for the kind of board. Nothing printed for a board state → ask Quinn once: "Which state does <what the step does: a PR opening, closing a ticket without code, finishing it without git> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <name> "<answer>"` (in a customer repo it is only saved, not committed); a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save, and treat `followups` as `ask`.
 
 **Decisions**, with a `ticket.md`: step 9 copies its `## Decisions` section into the brain and step 10 deletes the file, so the section is settled now, before anything is committed.
 

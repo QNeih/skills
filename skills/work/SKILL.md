@@ -22,7 +22,7 @@ What differs per project is a value in the **settings file**. A **board state** 
 bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> <state>
 ```
 
-It prints the project's value, else the usual one for the kind of board. Nothing printed → ask Quinn once: "Which state does <starting work on a ticket, or a PR opening> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <state> "<answer>"`; a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save.
+It prints the project's value, else the usual one for the kind of board. Nothing printed → ask Quinn once: "Which state does <starting work on a ticket, or a PR opening> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <state> "<answer>"` (in a customer repo it is only saved, not committed); a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save.
 
 ## 1. Project and board
 

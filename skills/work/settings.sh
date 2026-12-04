@@ -20,10 +20,16 @@
 #       its front matter when missing. Commits nothing. Prints `saved: KEY in FILE`.
 #   settings.sh publish DIR [KEY VALUE]
 #       with KEY VALUE, sets the line first; then commits the settings file alone and pushes it,
-#       so every worktree and colleague reads the same settings. Prints one line and exits 0 on:
+#       so every worktree and colleague reads the same settings; in a customer repo it only saves.
+#       Prints one line and exits 0 on:
 #         published: FILE                           committed and pushed
 #         nothing to publish: FILE                  the file has no uncommitted change
 #         not published: DIR is no git repository   the file is saved, nothing to commit to
+#         not published: DIR is a customer repo (owner OWNER); FILE stays on this machine
+#                                                   origin's owner is not one of OWN_OWNERS
+#                                                   (default `QNeih QuinnNei`); the file is saved
+#                                                   and never committed, so the customer's repo
+#                                                   holds no `.claude` file
 #       Prints `could not fix: CAUSE` and exits 1, leaving the file saved and uncommitted, when
 #       the checkout is on a branch other than the default branch, or the commit or the push fails.
 #       KEY and VALUE must each be one line; a newline is refused and the file stays as it was.
@@ -86,10 +92,31 @@ default_branch() {
   done
 }
 
+# origin_owner: the account or organisation origin's URL names (github.com/OWNER/…,
+# git@host:OWNER/…, dev.azure.com/OWNER/…); nothing for no origin or a local path
+origin_owner() {
+  local url
+  url=$(git -C "$dir" config --get remote.origin.url 2>/dev/null) || return 0
+  sed -nE 's#^[a-z+]+://([^@/]+@)?[^/]+/([^/]+)/.*#\2#p; s#^[^/:@]+@[^/:]+:/?([^/]+)/.*#\1#p' <<<"$url" | head -1
+}
+
+# customer_owner: origin's owner when it is not one of OWN_OWNERS (case-insensitive); else nothing
+customer_owner() {
+  local owner own
+  owner=$(origin_owner)
+  [ -n "$owner" ] || return 0
+  for own in ${OWN_OWNERS:-QNeih QuinnNei}; do
+    [ "$(tr '[:upper:]' '[:lower:]' <<<"$own")" != "$(tr '[:upper:]' '[:lower:]' <<<"$owner")" ] || return 0
+  done
+  echo "$owner"
+}
+
 # publish: commit the settings file alone on the default branch and push it
 publish() {
-  local branch default err
+  local branch default err customer
   git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { echo "not published: $dir is no git repository"; return 0; }
+  customer=$(customer_owner)
+  [ -z "$customer" ] || { echo "not published: $dir is a customer repo (owner $customer); $settings stays on this machine"; return 0; }
   [ -n "$(git -C "$dir" status --porcelain -- .claude/project.md)" ] || { echo "nothing to publish: $settings"; return 0; }
   branch=$(git -C "$dir" symbolic-ref --short HEAD 2>/dev/null || true)
   default=$(default_branch)

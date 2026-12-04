@@ -212,6 +212,31 @@ G "$P12" branch -m master
 fixture_origin "$P12"
 expect "master fallback: publishes from master" "$(S publish "$P12" key MST)" "published: $P12/.claude/project.md"
 
+# customer repo (origin's owner is not one of OWN_OWNERS): the line is saved, nothing is committed
+for url in https://github.com/acme-corp/shop.git git@github.com:acme-corp/shop.git \
+    https://acme-corp@dev.azure.com/acme-corp/Shop/_git/shop; do
+  P13="$PROJECTS_ROOT/customer"; rm -rf "$P13"
+  fixture_project_flat customer 'board: github'
+  git -C "$P13" remote add origin "$url"
+  head=$(G "$P13" rev-parse HEAD)
+  out=$(S publish "$P13" key CUS)
+  expect "customer repo ($url): not published, names the owner" "$out" "not published: $P13 is a customer repo (owner acme-corp); $P13/.claude/project.md stays on this machine"
+  expect "customer repo ($url): the line is saved" "$(settings "$P13")" "key: CUS"
+  [ "$(G "$P13" rev-parse HEAD)" = "$head" ] && pass "customer repo ($url): no commit" || fail "customer repo ($url): no commit"
+done
+# own repo on GitHub (owner in OWN_OWNERS, any case): published as before
+P14="$PROJECTS_ROOT/own"
+fixture_project_flat own 'board: github'
+fixture_origin "$P14"
+git -C "$P14" config url."$FIX/origin-own.git".insteadOf https://github.com/qneih/own.git
+git -C "$P14" remote set-url origin https://github.com/qneih/own.git
+expect "own repo: published" "$(S publish "$P14" key OWN)" "published: $P14/.claude/project.md"
+expect "own repo: origin has it" "$(git --git-dir="$FIX/origin-own.git" show main:.claude/project.md)" "key: OWN"
+# OWN_OWNERS names the own owners: acme-corp's repo is then published (the push goes to a missing path)
+git -C "$P13" config url."$FIX/does-not-exist.git".insteadOf https://github.com/acme-corp/shop.git
+git -C "$P13" remote set-url origin https://github.com/acme-corp/shop.git
+expect "OWN_OWNERS: another owner counts as own" "$(OWN_OWNERS=acme-corp S publish "$P13" key CUS2 | cut -d: -f1)" "could not fix"
+
 # no git: saved, not published
 P7="$FIX/plain/proj"; mkdir -p "$P7"
 out=$(S publish "$P7" board jira)

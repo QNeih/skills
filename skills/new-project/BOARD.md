@@ -27,8 +27,8 @@ Read the lookup's `board:` line:
 - `jira` → `bash ${CLAUDE_SKILL_DIR}/settings.sh set <dir> board jira`, then `set <dir> key <KEY>` with the Jira project key; ask for the key when Quinn gave none.
 - A link or text → `bash ${CLAUDE_SKILL_DIR}/settings.sh set <dir> board "<answer>"`. The board is the answer.
 
-`create` and `set` write the settings file and commit nothing. With git, a session started in a linked worktree (it runs no `git -C <dir>`) leaves the settings file as it is and reports it as could not fix, with that cause. Any other session publishes it, so every worktree and colleague reads the same board: `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir>`. A `could not fix:` line → report it as could not fix, with its cause; the file stays as saved.
+`create` and `set` write the settings file and commit nothing. With git, a session started in a linked worktree (it runs no `git -C <dir>`) leaves the settings file as it is and reports it as could not fix, with that cause. Any other session publishes it, so every worktree and colleague reads the same board: `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir>`. In a customer repo (origin's owner is not `QNeih` or `QuinnNei`) `publish` only saves the file and commits nothing, so it stays on this machine; its `not published:` line needs no report. A `could not fix:` line → report it as could not fix, with its cause; the file stays as saved.
 
 Then run the lookup again and use its lines.
 
-**Done when:** the board is GitHub with a `number:`, Jira with a known `key:`, or a link or text saved in the settings file; and the settings file is published (`settings.sh publish` printed no `could not fix:` line), or reported as could not fix.
+**Done when:** the board is GitHub with a `number:`, Jira with a known `key:`, or a link or text saved in the settings file; and the settings file is published or, in a customer repo, saved (`settings.sh publish` printed no `could not fix:` line), or reported as could not fix.
