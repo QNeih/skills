@@ -51,7 +51,8 @@
 #                                       cannot remove its own folder: that command removes both
 #     uncommitted: <status line>        a file left in the ticket worktree; git and `claude rm`
 #                                       refuse to remove it while the file exists
-#     kept: <path> — <reason>           `sessions unknown` when `claude agents` can't be read
+#     kept: <path> — <reason>           `sessions unknown` when `claude agents` can't be read after 3 tries;
+#                                       a `sessions error: <msg>` line follows (as in prune)
 #   Stops: commits that are not safe (nothing changed yet), a file left in the ticket worktree
 #   that no session holds.
 #
@@ -66,7 +67,10 @@
 #     removed: <path>
 #     kept: <path> — <reason>
 #     claude rm <id> — <path>      finished, but session <id> works in it: that command removes both
-#   When `claude agents` can't be read, finished worktrees are kept, since any could hold a session.
+#   When `claude agents` can't be read after 3 tries, finished worktrees are kept, since any could
+#   hold a session, and one last line follows the list:
+#     sessions error: <msg>        the last try's first stderr line, `exit <code>, no message`, or
+#                                  `not a JSON list`
 #   A lookup that fails is the keep reason: `fetch failed: <msg>` (only where the worktree would be
 #   finished by its commits on origin alone) and `PR lookup failed: <msg>`.
 #
@@ -127,13 +131,24 @@ merged_pr() {
 # read_sessions: the project's sessions as `<id> TAB <kind> TAB <cwd>` lines in `sessions`;
 # sessions_ok=0 when they can't be read. A background session has no claude on its PATH.
 read_sessions() {
-  local claude raw
+  local claude raw try code errfile
   claude=$(bash "$here/find-claude.sh")
-  sessions_ok=0; sessions=
-  if raw=$(cd "$dir" && "$claude" agents --json --all --cwd "$dir" 2>/dev/null) &&
-     jq -e 'type == "array"' <<<"$raw" >/dev/null 2>&1; then
-    sessions_ok=1; sessions=$(jq -r '.[] | "\(.id)\t\(.kind // "")\t\(.cwd)"' <<<"$raw")
-  fi
+  sessions_ok=0; sessions=; sessions_err=
+  errfile=$(mktemp)
+  # A failed read is tried again, up to 3 times; `sessions_err` keeps the last failure's cause.
+  for try in 1 2 3; do
+    raw=$(cd "$dir" && "$claude" agents --json --all --cwd "$dir" 2>"$errfile"); code=$?
+    if [ "$code" -eq 0 ] && jq -e 'type == "array"' <<<"$raw" >/dev/null 2>&1; then
+      sessions_ok=1; sessions=$(jq -r '.[] | "\(.id)\t\(.kind // "")\t\(.cwd)"' <<<"$raw")
+      break
+    fi
+    sessions_err=$(head -1 "$errfile")
+    if [ -z "$sessions_err" ]; then
+      if [ "$code" -ne 0 ]; then sessions_err="exit $code, no message"; else sessions_err="not a JSON list"; fi
+    fi
+    [ "$try" -eq 3 ] || sleep 1
+  done
+  rm -f "$errfile"
 }
 # session_ids <path> [<kind>]: ids of the sessions (of that kind) that hold the worktree
 session_ids() {
@@ -297,7 +312,7 @@ cmd_finish() {
   [ -d "$wt" ] || exit $rc
   [ "$top" = "$wt" ] || { echo "kept: $wt — $branch was not finished in it"; exit $rc; }
   read_sessions
-  [ "$sessions_ok" -eq 1 ] || { echo "kept: $wt — sessions unknown"; exit $rc; }
+  [ "$sessions_ok" -eq 1 ] || { echo "kept: $wt — sessions unknown"; echo "sessions error: $sessions_err"; exit $rc; }
   dirty=$(git status --porcelain)
   [ -z "$dirty" ] || sed 's/^/uncommitted: /' <<<"$dirty"
   ids=$(session_ids "$wt" background)
@@ -313,7 +328,7 @@ cmd_finish() {
 }
 
 cmd_prune() {
-  local dry=0 current fetch_err= err path branch locked line
+  local dry=0 current fetch_err= err path branch locked line unknown=0
   case ${1:-} in
     '') ;;
     --dry-run) dry=1 ;;
@@ -351,7 +366,7 @@ cmd_prune() {
     [ -z "$(git -C "$path" status --porcelain 2>/dev/null)" ] || { echo "kept: $path — uncommitted changes"; return 0; }
     verdict "$path" "$branch"
     [ -z "$why" ] || { echo "kept: $path — $why"; return 0; }
-    [ "$sessions_ok" -eq 1 ] || { echo "kept: $path — sessions unknown"; return 0; }
+    [ "$sessions_ok" -eq 1 ] || { echo "kept: $path — sessions unknown"; unknown=1; return 0; }
     ids=$(session_ids "$path")
     if [ -n "$ids" ]; then
       for id in $ids; do echo "claude rm $id — $path"; done
@@ -375,6 +390,7 @@ cmd_prune() {
       '') [ -z "$path" ] || judge "$path" "$branch" "$locked"; path=; branch=; locked=0 ;;
     esac
   done < <(git -C "$dir" worktree list --porcelain; echo)
+  [ "$unknown" -eq 0 ] || echo "sessions error: $sessions_err"
   exit $rc
 }
 
