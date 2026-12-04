@@ -5,6 +5,8 @@
 # Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; output is always <n>.
 #   tickets.sh list                      unblocked To do tickets, urgent first, then lowest number;
 #                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
+#   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
+#                                        newest first; same line format as list
 #   tickets.sh show <n>                  one JSON object: number, title, body, state, status,
 #                                        labels (names), comments ({author, body}),
 #                                        blockers ({ref: owner/name#n, state})
@@ -95,9 +97,29 @@ case $cmd in
         printf '%s\t%s\t%s\n' "$n" "$labels" "$title"
     done || true
     ;;
+  recent)
+    # open and closed issues, never pull requests
+    count=${1:-5}
+    case $count in ''|*[!0-9]*|0) die "recent: the count must be a positive number" ;; esac
+    # captured first, so a gh failure stops here with gh's own error instead of an empty list
+    issues=$(gh issue list --repo "$REPO" --state all -L "$count" --json number,title,labels)
+    jq -r '.[] | "\(.number)\t\([.labels[].name] | join(","))\t\(.title)"' <<<"$issues"
+    ;;
   show)
     n=$(num "${1:?ticket number}")
-    issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state)
+    # No issue of that number: gh answers a pull request number with the PR's data (its url has
+    # /pull/), and a missing number with "Could not resolve to an issue". Any other failure (login,
+    # network, rate limit) passes gh's own error through.
+    noissue="$n is not an issue of $REPO (a pull request, or it does not exist)"
+    errf=$(mktemp)
+    if ! issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state,url 2>"$errf"); then
+      err=$(cat "$errf"); rm -f "$errf"
+      grep -qi 'could not resolve to an issue' <<<"$err" && die "$noissue"
+      [ -z "$err" ] || echo "$err" >&2
+      exit 1
+    fi
+    rm -f "$errf"
+    case $(jq -r '.url // ""' <<<"$issue") in */pull/*) die "$noissue" ;; esac
     item=$(item_of "$n") || exit 1
     status=$(jq -r '.status // ""' <<<"${item:-null}")
     jq --arg status "$status" --argjson blockers "$(blockers "$n")" '
@@ -191,5 +213,5 @@ case $cmd in
     gh issue close "$n" --repo "$REPO" --comment "$comment" ${reason:+--reason "$reason"} >/dev/null
     echo "closed: $n"
     ;;
-  *) die "usage: tickets.sh list | show <n> | status <n> <status> | create --title T ... | block <n> <ref> | edit <n> [--title T] [--body B] | close <n> --comment TEXT" ;;
+  *) die "usage: tickets.sh list | recent [count] | show <n> | status <n> <status> | create --title T ... | block <n> <ref> | edit <n> [--title T] [--body B] | close <n> --comment TEXT" ;;
 esac

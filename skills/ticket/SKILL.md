@@ -21,7 +21,7 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 
 Follow `${CLAUDE_SKILL_DIR}/BOARD.md` to get the board; with no board yet it asks the board question and creates one. Then:
 
-- `board: github` → GitHub; every board call goes through `bash ${CLAUDE_SKILL_DIR}/tickets.sh` (`list`, `show <n>`, `create`), which takes `<n>` or the id.
+- `board: github` → GitHub; every board call goes through `bash ${CLAUDE_SKILL_DIR}/tickets.sh` (`list`, `recent`, `show <n>`, `create`), which takes `<n>` or the id.
 - `board: jira` → Jira through the claude.ai Atlassian MCP server, project `key:` from the lookup.
 - Any other value → stop: "/ticket writes GitHub and Jira boards only; <project>'s board is <board>."
 
@@ -31,7 +31,7 @@ Follow `${CLAUDE_SKILL_DIR}/BOARD.md` to get the board; with no board yet it ask
 
 Read the board's own tickets:
 
-- GitHub: `tickets.sh list` for the open unblocked tickets; `tickets.sh show <n>` for the five newest, to read bodies and labels.
+- GitHub: `tickets.sh list` for the open unblocked tickets; `tickets.sh recent` for the five newest issues (open or closed, no pull requests), then `tickets.sh show <n>` on each of those numbers, to read bodies and labels. Never pick numbers by hand.
 - Jira: `searchJiraIssuesUsingJql` with `project = <key> ORDER BY created DESC`, five results.
 
 From those, newest weighted most, take:

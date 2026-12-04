@@ -34,7 +34,7 @@ Copies of one script are identical in every skill that carries it; `tests/shared
 | `settings.sh get` | Prints one setting of the settings file, quotes at its ends stripped; nothing when the file or the line is missing. The only reader of the front matter: `project.sh`, `board.sh` and `sentry-projects.sh` read through it. |
 | `settings.sh set` | Sets one line of the settings file; creates the file when missing. Commits nothing. |
 | `settings.sh publish` | Optionally sets a line, then commits the settings file alone on the default branch and pushes it. On another branch, or when the push fails, it leaves the file saved and uncommitted and prints `could not fix:` with the cause (exit 1). |
-| `tickets.sh` | `list`, `show`, `status`, `create`, `block`, `close` on issues in the code repo and their Project items. Takes `<n>`, `#<n>` or `<KEY>-<n>`; prints `<n>`. |
+| `tickets.sh` | `list`, `recent`, `show`, `status`, `create`, `block`, `edit`, `close` on issues in the code repo and their Project items. Takes `<n>`, `#<n>` or `<KEY>-<n>`; prints `<n>`. `recent [count]` prints the newest issues, open or closed, without pull requests (5 by default). `show` on a pull request or a missing number stops with `<n> is not an issue of <repo>`; any other `gh` failure passes `gh`'s own error through. |
 
 ## Skills
 
@@ -45,7 +45,7 @@ Copies of one script are identical in every skill that carries it; `tests/shared
 | `/work` claim | Status → In Progress. No assignee. |
 | `/work` branch | Name from the labels (`bug`, `hotfix`) and the id. Nothing stored on the ticket. |
 | `/work` import | Issue body and comments into `ticket.md`. |
-| `/ticket` | `tickets.sh create`: issue in the code repo, labels, blocked-by for Needs, added to the Project. |
+| `/ticket` | Conventions from `tickets.sh recent` (the five newest issues), then `tickets.sh show` on each. `tickets.sh create`: issue in the code repo, labels, blocked-by for Needs, added to the Project. |
 | `/send` | PR body ends with `Closes <repo>#<n>`. A merge into the default branch closes the issue and the Project sets Done. A merge into another base closes nothing, so `/send` closes the issue. |
 | `/send` close | Closes the issue as not planned, with the reason as a comment. |
 | `/new-project` | Folder, code repo, board step. A new project is flat. A wiki comes from `/wiki`, on request. |
@@ -77,3 +77,4 @@ Not verified:
 - Which Project workflow ("Item closed" or "Pull request merged", both Status = Done) set Done after the close; only the web UI shows it.
 - A Project owned by another account than the repo's owner (`owner` setting): the link and the item writes.
 - Whether `gh project link` on an already linked Project is a no-op; `board.sh create` avoids the call.
+- `gh issue view <n>` on a pull request number: expected to return the PR's data with exit 0 (its `url` has `/pull/`), while the `blockedBy` query's `repository.issue` is null; a missing number fails with "Could not resolve to an issue". `tickets.sh show` handles both answers, so either outcome stops with `<n> is not an issue of <repo>`.
