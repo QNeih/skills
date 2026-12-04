@@ -28,7 +28,7 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 - `<dir>` is the `dir:` line: the main checkout, or the project folder without git. **Git** means `git rev-parse` succeeds in the project folder; without git, skip every git step and write no branch anywhere.
 - With git, prune the project's **finished worktrees**:
   - Run `bash ${CLAUDE_SKILL_DIR}/worktree.sh prune` from the same folder.
-  - Print its output to Quinn: one line per worktree, removed or kept with the reason.
+  - Print its output to Quinn: one line per worktree, removed or kept with the reason, and its last `sessions error:` line when there is one.
   - Pass every `claude rm <id> — <path>` line on to Quinn as a command to run: that worktree is finished, and the command removes it with its session.
   - A non-zero exit → report it as could not fix, with the output, and go on.
 
