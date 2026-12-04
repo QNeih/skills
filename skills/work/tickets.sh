@@ -10,7 +10,8 @@
 #   tickets.sh show <n>                  one JSON object: number, title, body, state, status,
 #                                        labels (names), comments ({author, body}),
 #                                        blockers ({ref: owner/name#n, state})
-#   tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens);
+#   tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens), or any
+#                                        other option of the Project's Status field (any case);
 #                                        prints `<n>: <Status>`
 #   tickets.sh create --title T [--body B] [--label a,b] [--blocked-by n,owner/name#n]
 #                                        creates the issue, adds it to the Project, prints <n>
@@ -134,7 +135,7 @@ case $cmd in
       todo|to-do) name=Todo ;;
       in-progress) name="In Progress" ;;
       done) name=Done ;;
-      *) die "unknown status $want (todo, in-progress, done)" ;;
+      *) name=$want ;;
     esac
     item=$(item_of "$n") || exit 1
     [ -n "$item" ] || die "ticket $n is not on the Project"
@@ -142,7 +143,9 @@ case $cmd in
     project=$(gh project view "$NUM" --owner "$OWNER" --format json | jq -r .id)
     fields=$(gh project field-list "$NUM" --owner "$OWNER" -L 200 --format json)
     fid=$(jq -r '.fields[] | select(.name == "Status") | .id' <<<"$fields")
-    oid=$(jq -r --arg o "$name" '.fields[] | select(.name == "Status") | .options[] | select(.name == $o) | .id' <<<"$fields")
+    # the option of that name, any case; its own spelling is what gets printed
+    opt=$(jq -c --arg o "$name" 'first(.fields[] | select(.name == "Status") | .options[] | select((.name | ascii_downcase) == ($o | ascii_downcase)))' <<<"$fields")
+    oid=$(jq -r '.id // empty' <<<"${opt:-null}"); [ -z "$oid" ] || name=$(jq -r .name <<<"$opt")
     [ -n "$fid" ] && [ -n "$oid" ] || die "Project has no Status option $name"
     gh project item-edit --id "$item" --project-id "$project" --field-id "$fid" --single-select-option-id "$oid" >/dev/null
     echo "$n: $name"
