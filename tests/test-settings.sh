@@ -31,6 +31,36 @@ expect "get: from a subfolder reads the main checkout" "$(S get "$P/sub/dir" pro
 mkdir -p "$FIX/fm/.claude"; printf -- '---\nboard: github\n---\nproject: 9\n' > "$FIX/fm/.claude/project.md"
 expect "get: only the front matter counts" "[$(S get "$FIX/fm" project)]" "[]"
 
+# get of a board state or follow-ups: the project's value, else the usual value of the board type,
+# else nothing where projects differ too much to guess
+D="$PROJECTS_ROOT/states"; mkdir -p "$D/.claude"
+board() { { echo ---; [ -z "$1" ] || echo "board: $1"; [ -z "${2:-}" ] || echo "$2"; echo ---; } > "$D/.claude/project.md"; }
+board github 'review: In Review'
+expect "states: the project's value wins" "$(S get "$D" review)" "In Review"
+for k in progress:'In Progress' close:Done done:Done followups:file; do
+  expect "states: GitHub ${k%%:*} defaults to ${k#*:}" "$(S get "$D" "${k%%:*}")" "${k#*:}"
+done
+board ''
+expect "states: no board line reads as GitHub" "$(S get "$D" followups)" "file"
+for b in jira https://acme.atlassian.net/jira/software/projects/ACM/boards/1; do
+  board "$b"
+  for k in progress:'In Progress' review:'Code Review' done:Done followups:ask; do
+    expect "states: Jira ($b) ${k%%:*} defaults to ${k#*:}" "$(S get "$D" "${k%%:*}")" "${k#*:}"
+  done
+  expect "states: Jira ($b) close has no default" "[$(S get "$D" close)]" "[]"
+done
+board https://dev.azure.com/acme/web/_boards
+expect "states: another tracker's follow-ups default to ask" "$(S get "$D" followups)" "ask"
+for k in progress review close done; do
+  expect "states: another tracker's $k has no default" "[$(S get "$D" $k)]" "[]"
+done
+board jira 'close: Rejected'
+expect "states: a saved close state is read" "$(S get "$D" close)" "Rejected"
+rm "$D/.claude/project.md"
+expect "states: no settings file, no default" "[$(S get "$D" progress)]" "[]"
+board github
+expect "states: other keys get no default" "[$(S get "$D" key)]" "[]"
+
 # set: exactly one settings line changes
 printf -- '---\nboard: github\nproject: 7\nsentry: acme-web\nclose: merge\n---\nbody stays\n' > "$P/.claude/project.md"
 before=$(settings "$P")
