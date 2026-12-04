@@ -343,6 +343,14 @@ out=$(CLAUDE_FAIL=1 finish "$w/SHP-21" --id SHP-21 --base main); rc=$?
 [ $rc -eq 0 ] && pass "sessions unreadable: exit 0" || fail "sessions unreadable: exit 0, got $rc"
 expect "sessions unreadable: worktree kept" "$out" "kept: $w/SHP-21 — sessions unknown"
 [ -d "$w/SHP-21" ] && ! has_branch feature/SHP-21 && pass "sessions unreadable: worktree there, branch gone" || fail "sessions unreadable: worktree there, branch gone"
+expect "sessions unreadable: the error is shown" "$out" "sessions error: no sessions"
+
+# One failed read of the sessions does not keep the worktree: the read is tried again
+wt "$c" SHP-23 feature/SHP-23; push "$w/SHP-23"
+: > "$FIX/fail-once"
+out=$(CLAUDE_FAIL_ONCE="$FIX/fail-once" finish "$w/SHP-23" --id SHP-23 --base main); rc=$?
+[ $rc -eq 0 ] && pass "sessions read fails once: exit 0" || fail "sessions read fails once: exit 0, got $rc"
+expect "sessions read fails once: worktree removed" "$out" "removed: $w/SHP-23"
 
 # A linked worktree of the session's own stays, detached
 git -C "$c" worktree add -q -b feature/SHP-22 "$FIX/ship-wt" main; push "$FIX/ship-wt"; ticket "$FIX/ship-wt" SHP-22 feature/SHP-22

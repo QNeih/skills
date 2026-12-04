@@ -121,7 +121,8 @@ SH
 
 # --- Stand-in claude (the session list) ---
 # fixture_claude: a fake claude first on PATH. `agents` prints the file $CLAUDE_AGENTS (a JSON
-# list of sessions, empty at first), or fails while $CLAUDE_FAIL is set; each call's arguments go
+# list of sessions, empty at first), or fails while $CLAUDE_FAIL is set, or fails once when the file
+# $CLAUDE_FAIL_ONCE exists (it is deleted by that call); each call's arguments go
 # to $CLAUDE_LOG. Needs fixture_new first.
 fixture_claude() {
   export CLAUDE_AGENTS="$FIX/agents.json" CLAUDE_LOG="$FIX/claude.log"
@@ -130,6 +131,7 @@ fixture_claude() {
 #!/usr/bin/env bash
 echo "$*" >> "$CLAUDE_LOG"
 [ -z "${CLAUDE_FAIL:-}" ] || { echo "no sessions" >&2; exit 1; }
+[ ! -f "${CLAUDE_FAIL_ONCE:-/nonexistent}" ] || { rm -f "$CLAUDE_FAIL_ONCE"; echo "daemon not ready" >&2; exit 1; }
 cat "$CLAUDE_AGENTS"
 SH
   chmod +x "$FIX/bin/claude"
