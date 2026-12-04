@@ -34,13 +34,16 @@ expect "get: only the front matter counts" "[$(S get "$FIX/fm" project)]" "[]"
 # get of a board state or follow-ups: the project's value, else the usual value of the board type,
 # else nothing where projects differ too much to guess
 D="$PROJECTS_ROOT/states"; mkdir -p "$D/.claude"
-board() { { echo ---; [ -z "$1" ] || echo "board: $1"; [ -z "${2:-}" ] || echo "$2"; echo ---; } > "$D/.claude/project.md"; }
-board github 'review: In Review'
+# board <board> [line...]: a settings file with that board line (none when empty) and the given lines
+board() { { echo ---; [ -z "$1" ] || echo "board: $1"; [ $# -lt 2 ] || printf '%s\n' "${@:2}"; echo ---; } > "$D/.claude/project.md"; }
+board github 'project: 3' 'review: In Review'
 expect "states: the project's value wins" "$(S get "$D" review)" "In Review"
 for k in progress:'In Progress' close:Done done:Done followups:file; do
   expect "states: GitHub ${k%%:*} defaults to ${k#*:}" "$(S get "$D" "${k%%:*}")" "${k#*:}"
 done
-board ''
+board github
+expect "states: GitHub without a Project number asks for follow-ups" "$(S get "$D" followups)" "ask"
+board '' 'project: 3'
 expect "states: no board line reads as GitHub" "$(S get "$D" followups)" "file"
 for b in jira https://acme.atlassian.net/jira/software/projects/ACM/boards/1; do
   board "$b"

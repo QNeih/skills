@@ -13,6 +13,8 @@
 #         followups   file          ask           ask
 #       The kind comes from the `board` line: none or `github` → github; `jira` or a link on
 #       atlassian.net → jira; anything else → another tracker. No settings file → no usual value.
+#       GitHub's `followups` is `file` only with a `project` line (the Project a new ticket joins),
+#       else `ask`.
 #   settings.sh set DIR KEY VALUE
 #       sets one line of the front matter (replaced, or added at its end); creates the file and
 #       its front matter when missing. Commits nothing. Prints `saved: KEY in FILE`.
@@ -57,7 +59,7 @@ usual() {
     github:progress|github:review|jira:progress) echo "In Progress" ;;
     github:close|github:done|jira:done) echo Done ;;
     jira:review) echo "Code Review" ;;
-    github:followups) echo file ;;
+    github:followups) if [ -n "$(get_line project)" ]; then echo file; else echo ask; fi ;;
     *:followups) echo ask ;;
   esac
 }
