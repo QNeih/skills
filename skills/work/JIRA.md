@@ -1,10 +1,10 @@
 # Jira board
 
-Jira goes through the claude.ai Atlassian MCP server. Its tools are missing or answer unauthenticated → stop and ask Quinn to run `/mcp` → "claude.ai Atlassian".
+Jira goes through the claude.ai Atlassian MCP server. Its tools are missing or answer unauthenticated → stop and ask Quinn to run `/mcp` → "claude.ai Atlassian". `/send` reads Setup, Move, File and Link; `/work` reads every section.
 
 ## Setup
 
-- `<site>`, `<cloudId>`: from `getAccessibleAtlassianResources`. The board is a link → the site in the link. Else more than one site → ask which.
+- `<site>`, `<cloudId>`: from `getAccessibleAtlassianResources`. The board is a link (the lookup's `board:`, or `ticket.md`'s `board:` link) → the site in the link. Else more than one site → ask which.
 - `<key>`: the board link's project key (`/projects/<KEY>/` or `/browse/<KEY>-<n>` in the URL), else the lookup's `key:`.
 The ticket id and ref are both `<KEY>-<n>`.
 
@@ -21,6 +21,41 @@ The ticket id and ref are both `<KEY>-<n>`.
 | task | Task |
 | spike | Spike, Research, Investigation |
 
+## States
+
+How to read a ticket's place from `getJiraIssue`'s `status.statusCategory.key`:
+
+- **Done**: `done`.
+- **Started**: `indeterminate`.
+
+## Move
+
+Moves the ticket to the state `<state>`, with the step's comment:
+
+1. `getJiraIssue`: its status is already `<state>` (any case) → done.
+2. `getTransitionsForJiraIssue` → the transition whose target status is `<state>` (any case) → `transitionJiraIssue`.
+3. No such transition → report the available target statuses as could not fix, and change nothing.
+4. A comment → `addCommentToJiraIssue` with it.
+
+## File
+
+One new ticket per call: `createJiraIssue` with `projectKey` `<key>`, `issueTypeName` `Task`, `summary` the title, `description` the body (`contentFormat: "markdown"`). The new ticket's id and ref are the key it returns, `<KEY>-<m>`. A failure → not filed: report its output verbatim.
+
+## Link
+
+The PR body's link line: `Jira: <link>`, the `board:` link of `ticket.md`; without `ticket.md`, `https://<site>/browse/<ref>`. Jira links the branch and the PR by the key in the branch name.
+
+After a merge on send: as for an open PR.
+
+## Claim
+
+Set the fix version, only if missing. `getJiraIssueTypeMetaWithFields` with `projectIdOrKey: <key>`, the ticket's `issuetype.id`, `requiredFieldsOnly: false`. The result is large; extract with `jq '.fields[] | select(.fieldId=="fixVersions") | .allowedValues'`. Keep versions with `released` and `archived` both false, compared numerically:
+
+- Hotfix → the highest `X.Y.Z` (e.g. `6.10.4`).
+- Else → the lowest `X.Y` (e.g. `6.11`).
+
+The ticket already has it → skip. Else `editJiraIssue` with `fixVersions` = the ticket's current entries plus `{ "id": "<id>" }`. No candidate → report it as could not fix: "no fix version candidate".
+
 ## Pick
 
 Follow `${CLAUDE_SKILL_DIR}/PICKING.md`.
@@ -29,26 +64,10 @@ Follow `${CLAUDE_SKILL_DIR}/PICKING.md`.
 
 `getJiraIssue` with `fields: ["summary","description","issuetype","labels","status","fixVersions"]`. Not found → stop: "<id> not found in Jira on <site>".
 
-## Claim
-
-Set the fix version and the status, each only if missing.
-
-1. **Fix version.** `getJiraIssueTypeMetaWithFields` with `projectIdOrKey: <key>`, the ticket's `issuetype.id`, `requiredFieldsOnly: false`. The result is large; extract with `jq '.fields[] | select(.fieldId=="fixVersions") | .allowedValues'`. Keep versions with `released` and `archived` both false, compared numerically:
-   - Hotfix → the highest `X.Y.Z` (e.g. `6.10.4`).
-   - Else → the lowest `X.Y` (e.g. `6.11`).
-
-   The ticket already has it → skip. Else `editJiraIssue` with `fixVersions` = the ticket's current entries plus `{ "id": "<id>" }`. No candidate → report it as could not fix: "no fix version candidate".
-2. **Status.** `status.statusCategory.key` is `new` → `getTransitionsForJiraIssue` → the transition whose target is `In Progress` (any case) → `transitionJiraIssue`. Any other category → leave it. No such transition → report it as could not fix, with the available targets as the cause.
-
 ## Branch
 
-| Ticket | Branch | Base |
-| --- | --- | --- |
-| Hotfix | `hotfix/<id>` | `main` or `master`, whichever exists |
-| Bug bucket | `bugfix/<id>` | `develop` if it exists, else as for hotfix |
-| Else | `feature/<id>` | `develop` if it exists, else as for hotfix |
-
-"Exists" means locally or on `origin`. Nothing to note on the board: Jira links the branch by the key in its name.
+- Name: Hotfix → `hotfix/<id>`; bug bucket → `bugfix/<id>`; else `feature/<id>`.
+- Nothing to note on the board: Jira links the branch by the key in its name.
 
 ## Import
 

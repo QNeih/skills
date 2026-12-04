@@ -37,7 +37,7 @@ Something still wrong or unfinished on a ticket's branch before its PR opens. Th
 _Avoid_: loose end, open point
 
 **Follow-up**:
-A leftover that `/send` leaves unfixed: one that breaks nothing and lies outside the ticket's change, or one whose fix failed. On a GitHub Project board it becomes its own ticket; on any other board Quinn is asked.
+A leftover that `/send` leaves unfixed: one that breaks nothing and lies outside the ticket's change, or one whose fix failed. It becomes its own ticket when the settings file's `followups` says `file`, the usual on a GitHub Project board; else Quinn is asked.
 _Avoid_: observation ticket, open point
 
 **Ticket worktree**:
