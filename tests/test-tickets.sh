@@ -71,6 +71,11 @@ expect "recent: newest first with labels" "$(sed -n 1p <<<"$out")" $'9\tbug,urge
 expect "recent: no labels" "$(sed -n 2p <<<"$out")" $'8\t\tOlder'
 expect "recent: takes a count" "$(t recent 2)" $'9\t\tNewest'
 t recent x >/dev/null 2>&1 && fail "recent: a bad count fails" || pass "recent: a bad count fails"
+# a gh failure (here a lapsed login) fails with gh's own error, never an empty list
+mkdir -p "$FIX/authlistbin"
+printf '#!/usr/bin/env bash\ncase "$*" in "issue list"*) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/authlistbin/gh"
+chmod +x "$FIX/authlistbin/gh"
+err=$(PATH="$FIX/authlistbin:$PATH" t recent 2>&1) && fail "recent: a gh failure fails" || same "recent: a gh failure shows only gh's error" "$err" "To get started with GitHub CLI, please run:  gh auth login"
 
 # status: option ids from the Project's Status field
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'

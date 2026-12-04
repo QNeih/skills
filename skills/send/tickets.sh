@@ -101,8 +101,9 @@ case $cmd in
     # open and closed issues, never pull requests
     count=${1:-5}
     case $count in ''|*[!0-9]*|0) die "recent: the count must be a positive number" ;; esac
-    gh issue list --repo "$REPO" --state all -L "$count" --json number,title,labels |
-      jq -r '.[] | "\(.number)\t\([.labels[].name] | join(","))\t\(.title)"'
+    # captured first, so a gh failure stops here with gh's own error instead of an empty list
+    issues=$(gh issue list --repo "$REPO" --state all -L "$count" --json number,title,labels)
+    jq -r '.[] | "\(.number)\t\([.labels[].name] | join(","))\t\(.title)"' <<<"$issues"
     ;;
   show)
     n=$(num "${1:?ticket number}")
