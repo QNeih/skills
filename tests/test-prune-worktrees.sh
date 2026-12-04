@@ -133,11 +133,18 @@ out=$(CLAUDE_FAIL=1 prune); rc=$?
 expect "sessions unreadable: finished worktree kept" "$out" "kept: $w/ACM-20 — sessions unknown"
 expect "sessions unreadable: session's worktree kept" "$out" "kept: $w/ACM-9 — sessions unknown"
 expect "sessions unreadable: other reasons unchanged" "$out" "kept: $w/ACM-4 — not finished"
+[ "$(tail -1 <<<"$out")" = "sessions error: no sessions" ] && [ "$(grep -c '^sessions error:' <<<"$out")" = 1 ] \
+  && pass "sessions unreadable: one error line, last" || { fail "sessions unreadable: one error line, last"; echo "$out"; }
+expect "sessions read exits silently: exit code named" "$(CLAUDE_EXIT=7 prune)" "sessions error: exit 7, no message"
 [ -d "$w/ACM-20" ] && has_branch feature/ACM-20 && pass "sessions unreadable: nothing removed" || fail "sessions unreadable: nothing removed"
 echo 'not json' > "$CLAUDE_AGENTS"
-expect "sessions not a JSON list: finished worktree kept" "$(prune)" "kept: $w/ACM-20 — sessions unknown"
+out=$(prune)
+expect "sessions not a JSON list: finished worktree kept" "$out" "kept: $w/ACM-20 — sessions unknown"
+expect "sessions not a JSON list: named" "$out" "sessions error: not a JSON list"
 echo '[]' > "$CLAUDE_AGENTS"
-expect "no sessions: finished worktree removed" "$(prune)" "removed: $w/ACM-20"
+out=$(prune)
+expect "no sessions: finished worktree removed" "$out" "removed: $w/ACM-20"
+! grep -q '^sessions error:' <<<"$out" && pass "no sessions: no error line" || fail "no sessions: no error line"
 
 # Unlocked, the locked worktree goes like any finished one
 git worktree unlock "$w/ACM-8"
