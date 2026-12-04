@@ -51,7 +51,7 @@ Load `implement-spec` with `spec.md` and `issues/`, with these changes:
 - **Steps 4, 5 and 7**: every implementer and merger brief adds: commit messages, merge commits included, describe the change only: no `Co-Authored-By` trailer, no "Generated with" footer, no tool, IDE or assistant names.
 - **Step 4**: start only frontier tickets. A ticket that already has a worktree or branch from an earlier run → its implementer continues there.
 - **Step 5**: right after a ticket merges into the integration branch, set its `**Status:**` to `done` in the feature folder. That line is what a re-run reads.
-- **Step 7**: Skill tool `code-review`, fixed point `origin/<base>`, spec `spec.md`. `<base>` is the `base:` line of `ticket-files.sh find`; without one, `/work`'s base rule: a `hotfix/` branch → `main` or `master`, any other → `develop` when it exists, else `main` or `master`. Every ticket was already done on a re-run → still run it.
+- **Step 7**: Skill tool `code-review`, fixed point `origin/<base>`, spec `spec.md`. `<base>` is the `base:` line of `ticket-files.sh find`; without one, the base `/work`'s branch step names for the integration branch. Every ticket was already done on a re-run → still run it.
 - **Step 8**: tickets are resolved by their `done` status; report the integration branch.
 
 **Done when:** every ticket is done, the review findings are fixed on the integration branch, the ticket worktrees are removed, and the worktree `/build` runs in has the integration branch checked out.

@@ -126,7 +126,7 @@ Fix every own and breaking leftover now, each in its own commit on `<branch>`, s
 
 A fix that fails → discard its uncommitted changes and note the leftover as **could not fix**, with its cause, for the report.
 
-A **follow-up** is a leftover that stays unfixed: an observation, or a could not fix. Each one is **handled** once: by step 7 when the PR exists, on a close by step 8 when the ticket is closed or moved. Handling gives it a **line**, by the lookup's lines:
+A **follow-up** is a leftover that stays unfixed: an observation, or a could not fix. Each one is **handled** once: by step 7 when the PR exists, on a close by step 8 when the ticket is closed or moved. Handling gives it a **line**, by the settings file's `followups` (step 1):
 
 - `followups` is `file` → file its ticket through the board file's **File**. Title: what is to be done, in the language and style of the sent ticket's title. Body: what is wrong and where; for a could not fix, its cause; last line `Found while sending <PR url>.`, on a close `Found while closing <ref>.` Its line: `Follow-up: <ref of the new ticket> <what, where>`. The filing fails → its line carries no ref, and the output goes into the report verbatim as could not fix.
 - `followups` is `ask` → its line: `Follow-up: <what, where>`. Step 11 asks Quinn about it.
