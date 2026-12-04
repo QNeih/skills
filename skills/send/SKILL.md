@@ -43,9 +43,23 @@ Its lines: `id:`, `ref:`, `branch:`, `base:`, `board:` and `title:` (the ticket 
 - `id:` with no `ticket:` line (hand-cut branch, no files) → the id is the ticket's and also its ref; the board is the lookup's.
 - An `error:` line (exit 1) → stop and show its message.
 - `id: none` → no ticket. With git: the PR goes out without one, no board move, no ticket files deleted. Say so. Without git: stop and print this line as is: `Nothing to send: no ticket in <dir>/.scratch.`
-- `candidate:` lines (exit 3, no git only) → keep the ones whose ticket is `In Progress` on their board (GitHub: `bash ${CLAUDE_SKILL_DIR}/tickets.sh show <n>` prints `status`); exactly one → run `find` again with its id, otherwise list them and ask.
+- `candidate:` lines (exit 3, no git only) → keep the ones whose ticket is in the project's `progress` state on the board (below; GitHub: `bash ${CLAUDE_SKILL_DIR}/tickets.sh show <n>` prints `status`); exactly one → run `find` again with its id, otherwise list them and ask.
 
-The board is the lookup's `board:`; `ticket.md`'s `board:` link names the Jira site and project. A GitHub board is described in `${CLAUDE_SKILL_DIR}/GITHUB-SEND.md`.
+The board is the lookup's `board:`; `ticket.md`'s `board:` link names the Jira site and project. The steps are the same on every board. What a board does lives in its **board file**: its **Move** (the ticket to a state, with a comment), **File** (a new ticket) and **Link** (the PR's title and the ticket's line in its body).
+
+| Board | Board file |
+| --- | --- |
+| GitHub Project (`board: github`) | `${CLAUDE_SKILL_DIR}/GITHUB.md` |
+| Jira (`board: jira`, or a link on an Atlassian site) | `${CLAUDE_SKILL_DIR}/JIRA.md` |
+| Any other link or text, e.g. Azure DevOps | `${CLAUDE_SKILL_DIR}/OTHER.md` |
+
+What differs per project is a value in the **settings file**. A **board state** (`progress`, `review`, `close`, `done`) names the column a step moves the ticket to, and `followups` says whether follow-ups are filed (`file`) or Quinn is asked (`ask`):
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> <name>
+```
+
+It prints the project's value, else the usual one for the kind of board. Nothing printed for a board state → ask Quinn once: "Which state does <what the step does: a PR opening, closing a ticket without code, finishing it without git> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <name> "<answer>"`; a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save, and treat `followups` as `ask`.
 
 **Decisions**, with a `ticket.md`: step 9 copies its `## Decisions` section into the brain and step 10 deletes the file, so the section is settled now, before anything is committed.
 
@@ -85,8 +99,8 @@ Its last line, `mode:`, is the send's mode. It holds whatever a later command pr
 Steps 9 and 10 run only once the send has **landed**: the ticket's outcome is on record. Not landed → skip both and say why.
 
 - `pr`: step 7 ended with an `OPEN` PR or one it merged, whatever step 8 did.
-- `close`: step 8 closed or moved the ticket, or Quinn answered `leave`.
-- `no-git`: step 8 left the ticket closed (or the item done).
+- `close`: step 8 moved the ticket to its `close` state, or that state is `leave`.
+- `no-git`: step 8 moved the ticket to its `done` state, or that state is `leave`.
 
 **Done when:** the script printed its `mode:` line, no hunks are staged, the run file holds no edit Quinn has not decided on, and a close has its reason.
 
@@ -112,10 +126,10 @@ Fix every own and breaking leftover now, each in its own commit on `<branch>`, s
 
 A fix that fails → discard its uncommitted changes and note the leftover as **could not fix**, with its cause, for the report.
 
-A **follow-up** is a leftover that stays unfixed: an observation, or a could not fix. Each one is **handled** once: by step 7 when the PR exists, on a close by step 8 when the ticket is closed or moved. Handling gives it a **line**, by the lookup's lines:
+A **follow-up** is a leftover that stays unfixed: an observation, or a could not fix. Each one is **handled** once: by step 7 when the PR exists, on a close by step 8 when the ticket is closed or moved. Handling gives it a **line**, by the settings file's `followups` (step 1):
 
-- `board: github` with a `number:` line → file its ticket as `${CLAUDE_SKILL_DIR}/GITHUB-SEND.md` says under "Follow-up tickets". Its line: `Follow-up: <repo>#<m> <what, where>`. The filing fails → its line carries no ref, and the output goes into the report verbatim as could not fix.
-- Anything else (Jira, another tracker, no board) → its line: `Follow-up: <what, where>`. Step 11 asks Quinn about it.
+- `followups` is `file` → file its ticket through the board file's **File**. Title: what is to be done, in the language and style of the sent ticket's title. Body: what is wrong and where; for a could not fix, its cause; last line `Found while sending <PR url>.`, on a close `Found while closing <ref>.` Its line: `Follow-up: <ref of the new ticket> <what, where>`. The filing fails → its line carries no ref, and the output goes into the report verbatim as could not fix.
+- `followups` is `ask` → its line: `Follow-up: <what, where>`. Step 11 asks Quinn about it.
 
 `<what, where>` names the place (file, command or component) and the fault. The ref follows `Follow-up:` directly, and the line is worded without `close`, `fix` or `resolve` in any form, so a merge leaves the filed ticket open.
 
@@ -156,7 +170,7 @@ Paths: `git diff --name-only origin/<base>...HEAD` that still exist. This covers
 
 ## 7. PR
 
-`gh pr view --json url,state,body`: `state` is `OPEN` → reuse it; a GitHub board's body that lacks the `Closes` line gets it as the last line, through `gh pr edit --body`. Otherwise (no PR, or only merged or closed ones):
+`gh pr view --json url,state,body`: `state` is `OPEN` → reuse it; a body that lacks the board file's link line gets it as the last line, through `gh pr edit --body`. Otherwise (no PR, or only merged or closed ones):
 
 ```bash
 gh pr create --base <base> --assignee @me [--label <label>] --title "<title>" --body "<body>" [--draft]
@@ -164,42 +178,40 @@ gh pr create --base <base> --assignee @me [--label <label>] --title "<title>" --
 
 - `--draft`: only when `$ARGUMENTS` has the word `draft`.
 - Label from `<branch>`'s prefix, case-insensitive: `hotfix/` → `hotfix`; `bugfix/` → `bugfix`; `feature/` → `feature`, else `enhancement`. Take the first of these that `gh label list` shows. None exists, or another prefix → open without a label and say so.
-- Title: `<ref>: <gist of the change>`; on GitHub `<id>: <gist of the change>` (`SKL-12: …`); no ticket → the gist alone.
-- Body: `## Summary` bullets from `ticket.md` and the commit subjects, then one link line in the tracker's syntax, last: GitHub → `Closes <repo>#<n>` (`<repo>` the lookup's `repo:`; merging into the default branch closes the ticket); Jira → `Jira: <link>` (the `board:` link; without `ticket.md`, `https://<site>/browse/<ref>`, site from `getAccessibleAtlassianResources`); Azure Boards → the ref alone (`AB#1234`), which links it; another tracker → the item's link; no ticket → no link line.
+- Title: as the board file's **Link** says; no ticket → the gist of the change alone.
+- Body: `## Summary` bullets from `ticket.md` and the commit subjects, then the board file's **Link** line, last. No ticket → no link line.
 
 **Follow-ups**, once the PR exists. Compare each of step 4's follow-ups with the `Follow-up:` lines of the PR body. A line is that follow-up's line when it names the same place and the same fault; a line about another place or another fault is not.
 
 - Its line carries a ref → an earlier `/send` filed it: change nothing; `<m>` of the ref is its ticket, for the report.
-- Its line carries no ref, on a GitHub board with a `number:` line → the earlier filing failed: handle it now (step 4) and put the ref into that line.
-- Its line carries no ref, on any other board → keep the line; step 11 lists it again.
+- Its line carries no ref, and `followups` is `file` → the earlier filing failed: handle it now (step 4) and put the ref into that line.
+- Its line carries no ref, and `followups` is `ask` → keep the line; step 11 lists it again.
 - No line → handle it (step 4) and add its line.
 
 Then `gh pr edit <url> --body` writes the body with the new and changed lines: one per follow-up, before the link line, or as the body's last lines when it has no link line.
 
-**Merge on send**: a `CLAUDE.md` rule says to merge this repo's PRs on send, and the PR isn't a draft → `gh pr merge <url> --squash --delete-branch`. It fails → stop and show the output; the board move and cleanup don't run (GitHub: a merge into the default branch closes the ticket by itself).
+**Merge on send**: a `CLAUDE.md` rule says to merge this repo's PRs on send, and the PR isn't a draft → `gh pr merge <url> --squash --delete-branch`. It fails → stop and show the output; the board move and cleanup don't run.
 
 **Conflicting PRs**: `gh pr list --state open --limit 100 --json number,title,headRefName,mergeable`. Every PR whose `headRefName` is not `<branch>` and whose `mergeable` is `CONFLICTING` goes into the report with its number, title and branch. `UNKNOWN` (GitHub works it out only once asked, so this is usual right after a merge) → run the list again right before the report (step 11); still `UNKNOWN` → report that PR as not yet checked. Their branches stay as they are: each one is rebased by `/send` in its own ticket's session.
 
-**Done when:** you hold the URL of an `OPEN` PR for `<branch>` (or, merged on send, a `MERGED` one), or the reason there is none; every follow-up has exactly one `Follow-up:` line in the PR body, with its ref on a GitHub board unless its filing failed; and every other open PR is noted as conflicting or `UNKNOWN`, or left out as mergeable.
+**Done when:** you hold the URL of an `OPEN` PR for `<branch>` (or, merged on send, a `MERGED` one), or the reason there is none; every follow-up has exactly one `Follow-up:` line in the PR body, with its ref when `followups` is `file`, unless its filing failed; and every other open PR is noted as conflicting or `UNKNOWN`, or left out as mergeable.
 
 ## 8. Board
 
 No ticket → skip and say so. In `pr` mode it runs even when step 7 ended without a PR: the branch is pushed.
 
-- **GitHub**: follow `${CLAUDE_SKILL_DIR}/GITHUB-SEND.md`. With a PR, the only write to the sent ticket is the close after a merge into a non-default base.
-- **Jira** → `Code Review`, through the claude.ai Atlassian MCP (`cloudId` from `getAccessibleAtlassianResources`):
-  1. `getJiraIssue`: status already `Code Review` → done.
-  2. `getTransitionsForJiraIssue` → the transition whose target status is `Code Review` (any case) → `transitionJiraIssue`.
-  3. No such transition → report the available target statuses. MCP tools missing or unauthenticated → tell Quinn to run `/mcp` → "claude.ai Atlassian".
-- **Another tracker** → through its connector, move the item to its review state (with a PR) or its done state (without git), and add the PR link. No connector reachable → name the missing one.
-- **Close on Jira or another tracker** (instead of the Jira and Another tracker bullets): the state comes from `close:` in the settings file: `bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> close`.
-  - No `close:` line → ask Quinn once: "Which state does closing a ticket without code move it to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> close "<answer>"`. A `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save.
-  - `leave` → don't move the item; report "close <ref> on the tracker yourself" with its link.
-  - Else move the item to that state (Jira: the transition whose target status matches, any case) and add the comment `Closed without code: <reason>`. No such transition → report the available target statuses and change nothing.
+One move through the board file's **Move**, to the board state (step 1) the mode names:
 
-**Follow-ups on a close**: the ticket is closed or moved (or Quinn answered `leave`) → handle each one (step 4); with no PR, the lines go into the report only. The close or move failed → they are not handled: step 4 says where they go. That order keeps a second `/send` from filing one twice.
+- `pr`, the PR open or none → `review`, with the comment `PR: <url>` when there is a PR. `review` and `progress` name the same state → no move: `/work`'s claim already put the ticket there.
+- `pr`, merged on send → the board file's **Link** says what the merge needs.
+- `close` → `close`, as a close without code, with the comment `Closed without code: <reason>`.
+- `no-git` → `done`, with the comment `Done: <$ARGUMENTS, else finished>`.
 
-**Done when:** the ticket shows the new state, or the reason it doesn't is reported; on a close, every follow-up is handled or, after a failed close, in the handoff; on GitHub, a PR merged into a non-default base has its ticket closed, and any other PR left the sent ticket as it was.
+The state is `leave` → don't move the ticket; report "move <ref> on the board yourself" with its link.
+
+**Follow-ups on a close**: the ticket is moved to its `close` state (or that state is `leave`) → handle each one (step 4); with no PR, the lines go into the report only. The close or move failed → they are not handled: step 4 says where they go. That order keeps a second `/send` from filing one twice.
+
+**Done when:** the ticket is in the state the mode names (after a merge on send, the state the board file's **Link** names), or the reason it isn't is reported; on a close, every follow-up is handled or, after a failed close, in the handoff.
 
 ## 9. Decision note
 
@@ -250,16 +262,16 @@ For a landed send (step 2).
 - decisions: "from the ticket", or the decision lines step 1 wrote, one each, or that it wrote `none` because the work held no choice; and each line it rewrote
 - decision note: its path, or "no decision note" and the `reason:` or `error:` line
 - other open PRs that conflict (number, title, branch) or are not yet checked; none → "no other PR conflicts"
-- board state of the ticket: GitHub with a PR, "closes on merge" (or "closed" once merged); else its new state
+- board state of the ticket: its new state, or the state it kept and why; with an open PR, also the report line the board file's **Link** gives, where it has one
 - stopped dev servers, one `stopped:` line each, or why none were stopped
 - from `worktree.sh finish`: deleted branches (local and, on a close, on origin), current branch or detached `HEAD`, removed paths
 - the ticket worktree: removed, or the `claude rm <session id>` command that removes it with its session, and any files that block that
 - what it could not fix, each with its cause, or "nothing left unfixed"
 - follow-ups, one line each, or "no follow-ups"; for each, the first case that fits:
   - not handled → "not filed", why (the stop, `push-only` mode, or the failed close), and that the handoff holds it
-  - a filed ticket → `<KEY>-<m>: <what>`, `<KEY>` the lookup's `key:` (without a key `#<m>: <what>`), and whether this run or an earlier one filed it
+  - a filed ticket → `<id>: <what>`, `<id>` the new ticket's id as the board file's **File** names it, and whether this run or an earlier one filed it
   - its filing failed → "not filed", with the cause as could not fix
-  - any other board → listed, with "from an earlier send" when its line was already in the PR body; the report's last line then asks Quinn: `File a ticket for which of these follow-ups?`
+  - `followups` is `ask` → listed, with "from an earlier send" when its line was already in the PR body; the report's last line then asks Quinn: `File a ticket for which of these follow-ups?`
 - session and base branches kept and why (`kept: branch` lines); fast-forwarded branches (`updated: branch` lines)
 - every skipped step and why
 

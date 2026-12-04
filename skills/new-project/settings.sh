@@ -3,7 +3,18 @@
 # and writes its front matter. DIR is the checkout, or any folder inside it (a worktree included).
 #   settings.sh get DIR KEY
 #       prints the value of KEY, quotes at its ends stripped; prints nothing when the file or the
-#       line is missing. Exits 0.
+#       line is missing. Exits 0. A board state (progress, review, close, done) or `followups`
+#       without a line prints the usual value for the kind of board, where there is one:
+#                     github        jira          any other tracker
+#         progress    In Progress   In Progress   -
+#         review      In Progress   Code Review   -
+#         close       Done          -             -
+#         done        Done          Done          -
+#         followups   file          ask           ask
+#       The kind comes from the `board` line: none or `github` → github; `jira` or a link on
+#       atlassian.net → jira; anything else → another tracker. No settings file → no usual value.
+#       GitHub's `followups` is `file` only with a `project` line (the Project a new ticket joins),
+#       else `ask`.
 #   settings.sh set DIR KEY VALUE
 #       sets one line of the front matter (replaced, or added at its end); creates the file and
 #       its front matter when missing. Commits nothing. Prints `saved: KEY in FILE`.
@@ -32,6 +43,25 @@ main_dir() {
 get_line() {
   awk -v k="$1" 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
     index($0, k ":") == 1 { v = substr($0, length(k) + 2); gsub(/^[ \t"\x27]+|[ \t"\x27]+$/, "", v); print v; exit }' "$settings" 2>/dev/null || true
+}
+
+# usual KEY: the usual value of a board state or `followups` for the kind of board; nothing where
+# projects differ too much to guess, and nothing without a settings file
+usual() {
+  [ -f "$settings" ] || return 0
+  local kind
+  case $(get_line board) in
+    ''|github) kind=github ;;
+    jira|*atlassian.net*) kind=jira ;;
+    *) kind=other ;;
+  esac
+  case $kind:$1 in
+    github:progress|github:review|jira:progress) echo "In Progress" ;;
+    github:close|github:done|jira:done) echo Done ;;
+    jira:review) echo "Code Review" ;;
+    github:followups) if [ -n "$(get_line project)" ]; then echo file; else echo ask; fi ;;
+    *:followups) echo ask ;;
+  esac
 }
 
 # set_line KEY VALUE: one front matter line of the settings file; creates file and front matter when missing
@@ -96,7 +126,9 @@ esac
 dir=$(main_dir "$dir"); settings="$dir/.claude/project.md"
 case $cmd in
 get)
-  get_line "${3:?missing KEY}"
+  value=$(get_line "${3:?missing KEY}")
+  [ -n "$value" ] || value=$(usual "$3")
+  [ -z "$value" ] || echo "$value"
   ;;
 set)
   set_line "${3:?missing KEY}" "${4:?missing VALUE}"

@@ -16,6 +16,14 @@ The steps are the same on every board. What a board does at a step lives in its 
 | Jira (`board: jira`, or a link on an Atlassian site) | `${CLAUDE_SKILL_DIR}/JIRA.md` |
 | Any other link or text, e.g. Azure DevOps | `${CLAUDE_SKILL_DIR}/OTHER.md` |
 
+What differs per project is a value in the **settings file**. A **board state** names the column a step moves the ticket to. `/work` moves the ticket to `progress`; a board file's **States** may also read `review`:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> <state>
+```
+
+It prints the project's value, else the usual one for the kind of board. Nothing printed → ask Quinn once: "Which state does <starting work on a ticket, or a PR opening> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <state> "<answer>"`; a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save.
+
 ## 1. Project and board
 
 Run from the project folder (a worktree works too):
@@ -48,15 +56,21 @@ Then the board file's **Find**.
 
 ## 3. Claim
 
-The board file's **Claim**.
+Read the ticket's place from Find's data, as the board file's **States** says:
 
-**Done when:** the ticket is in progress on the board, or a stop says why not, or it is reported as could not fix, with its cause.
+- Done → stop and ask whether to reopen it.
+- Started → leave its state.
+- Else → the board file's **Move** to the `progress` state, without a comment. The state is `leave` → don't move it; report "move <ref> on the board yourself".
+
+Unless it stopped, then the board file's **Claim**, where it has one. No assignee change on any board.
+
+**Done when:** the ticket is in its `progress` state or was already started, or a stop says why not, or it is reported as could not fix, with its cause.
 
 ## 4. Branch (git only)
 
 Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktrees/<id>`, the folder the dashboard's `claude --bg -w <id>` also uses, so tickets can run in parallel. The main checkout's branch is never changed.
 
-1. Branch name and `<base>` from the board file's **Branch**.
+1. Branch name from the board file's **Branch**. `<base>` follows one rule on every board: a `hotfix/` branch → `main` or `master`, whichever exists; any other branch → `develop` when it exists, else `main` or `master`. "Exists" means locally or on `origin`.
 2. From the folder this session works in, as one plain command:
 
    ```bash

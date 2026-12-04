@@ -79,12 +79,14 @@ err=$(PATH="$FIX/authlistbin:$PATH" t recent 2>&1) && fail "recent: a gh failure
 
 # status: option ids from the Project's Status field
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'
-gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F0","name":"Title"},{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"}]}]}'
+gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F0","name":"Title"},{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"},{"id":"O4","name":"In Review"}]}]}'
 out=$(t status 5 in-progress)
 expect "status: prints the result" "$out" "5: In Progress"
 expect "status: edits the item" "$(gh_calls | tail -1)" "project item-edit --id I5 --project-id PVT_1 --field-id F1 --single-select-option-id O2"
 t status 5 Done >/dev/null
 expect "status: Done option" "$(gh_calls | tail -1)" "project item-edit --id I5 --project-id PVT_1 --field-id F1 --single-select-option-id O3"
+expect "status: a project's own column, any case" "$(t status 5 'in review')" "5: In Review"
+expect "status: its option" "$(gh_calls | tail -1)" "project item-edit --id I5 --project-id PVT_1 --field-id F1 --single-select-option-id O4"
 t status 5 later >/dev/null 2>&1 && fail "status: unknown name fails" || pass "status: unknown name fails"
 
 # create: issue, Project item, blockers (own-repo number and other-repo ref)

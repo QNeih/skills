@@ -1,9 +1,51 @@
 # GitHub board
 
-The board is a GitHub Project linked to the project's code repo; a ticket is an issue in that repo, and `<n>` is its issue number. Every call goes through `${CLAUDE_SKILL_DIR}/tickets.sh`, run from inside the project: `T="bash ${CLAUDE_SKILL_DIR}/tickets.sh"`.
+The board is a GitHub Project linked to the project's code repo; a ticket is an issue in that repo, and `<n>` is its issue number. `/send` reads Move, File and Link; `/work` reads every section. Every call goes through `${CLAUDE_SKILL_DIR}/tickets.sh`, run from inside the project: `T="bash ${CLAUDE_SKILL_DIR}/tickets.sh"`.
 
 - **Id** `<id>`: `<KEY>-<n>` when the lookup prints `key:` (`SKL-12`), else `<n>`. `$T` takes either form and prints `<n>`.
 - **Ref**: `<repo>#<n>` (`<repo>` is the lookup's `repo:`), the form a PR's `Closes` line uses.
+
+## States
+
+How to read a ticket's place from `$T show`:
+
+- **Done**: `state` is `CLOSED`, or `status` is `Done`.
+- **Started**: `status` is the project's `progress` or `review` state (any case).
+
+## Move
+
+Moves ticket `<n>` to the state `<state>`, with the step's comment:
+
+- A step that ends the ticket (a close without code, done without git, a merge) → close the issue with the comment, so the reason is on the ticket: `$T close <n> --comment "<comment>"`, with `--not-planned` added for a close without code. It prints `closed: <n>`. Closing moves the issue to Done on the Project; `<state>` is another column (any case) → then `$T status <n> "<state>"`.
+- Any other step (`progress`, `review`) → `$T status <n> "<state>"`, the Project's Status option of that name. It prints `<n>: <Status>`. The comment is left out: the issue's timeline already shows the PR.
+
+A failure → report its output as could not fix.
+
+## File
+
+One new ticket per call, so a follow-up is on the board without Quinn asking:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/tickets.sh create --title "<title>" --body "<body>"
+```
+
+It prints the new issue number `<m>`. The new ticket's ref is `<repo>#<m>`; its id is `<KEY>-<m>`, else `#<m>`.
+
+A failure, by its output:
+
+- It names a created issue (`create: issue <m> exists (<url>) but …`) → the ticket is filed: use `<m>`, and report the output verbatim as could not fix. Creating again would file it twice.
+- Anything else → not filed: report the output verbatim.
+
+## Link
+
+- PR title: `<id>: <gist of the change>` (`SKL-12: …`).
+- The PR body's link line: `Closes <repo>#<n>`. When the PR merges into the repo's default branch, it closes the issue, and the Project moves a closed issue to Done.
+- Report, while the PR is open: "closes on merge".
+
+After a merge on send, the PR's base decides:
+
+- The repo's default branch (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`) → the merge closed the ticket: no move.
+- Another base (for example `develop`): `Closes` does not fire. Move the ticket to its `done` state with the comment `Merged in <PR url>`.
 
 ## Pick
 
@@ -17,18 +59,9 @@ Nothing listed → say so and ask which ticket; wait for the answer.
 
 A blocker with `state` `OPEN` → tell Quinn and ask whether to work on it anyway.
 
-## Claim
-
-- `status` is `In Progress` → leave it.
-- `state` is `CLOSED`, or `status` is `Done` → stop and ask whether to reopen it.
-- Else → `$T status <id> in-progress`. It fails → report it as could not fix, with its message.
-
-No assignee.
-
 ## Branch
 
 - Name: a `hotfix` label → `hotfix/<id>`; a `bug` label → `bugfix/<id>`; else `feature/<id>` (`feature/SKL-12`; without a key, `feature/12`).
-- Base: `develop` if it exists locally or on `origin`, else `main`. A PR into `develop` does not close the issue through `Closes`; `/send` closes it after the merge.
 - Nothing to note on the board: `/send` links the ticket through the PR's `Closes <ref>` line.
 
 ## Import

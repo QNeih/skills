@@ -1,12 +1,12 @@
 # Other tracker
 
-The board is a `board:` link or text that names neither GitHub nor Jira, e.g. an Azure DevOps boards URL. A link names the tool and the project; text names at least the tool.
+The board is a `board:` link or text that names neither GitHub nor Jira, e.g. an Azure DevOps boards URL. A link names the tool and the project; text names at least the tool. `/send` reads Connector, Ids, Move, File and Link; `/work` reads every section.
 
 ## Connector
 
-Find the MCP tools for that tool (e.g. Microsoft's Azure DevOps MCP server for Azure Boards). None, or they answer unauthenticated → stop: "No connector for <tool> reachable. Add its MCP server (e.g. <the server you know for it>) or run `/mcp`, then rerun /work."
+Find the MCP tools for that tool (e.g. Microsoft's Azure DevOps MCP server for Azure Boards). None, or they answer unauthenticated → stop: "No connector for <tool> reachable. Add its MCP server (e.g. <the server you know for it>) or run `/mcp`, then rerun the skill."
 
-Every step below goes through that connector. A step the connector can't do → report it as could not fix, naming the step, and go on.
+Every section below goes through that connector. A step the connector can't do → report it as could not fix, naming the step, and go on.
 
 ## Ids
 
@@ -14,6 +14,26 @@ Every step below goes through that connector. A step the connector can't do → 
 - **Key tracker** (items are `KEY-123`): id and ref are both the key.
 
 Digits only on a key tracker → `<KEY>-<digits>`, `<KEY>` from the board link or the tool's project; unknown → ask for the full id.
+
+## States
+
+- **Done**: the item is in one of the tool's done or closed states.
+- **Started**: the item is in one of the tool's in-progress states (e.g. `Active`, `Doing`, `In Review`).
+
+## Move
+
+Moves the item to the state `<state>`, with the step's comment: already in `<state>` (any case) → done. Else move it to the tool's state of that name (any case), then add the comment. The tool has no such state → report its states as could not fix, and change nothing.
+
+## File
+
+One new item per call, in the board's project: the title, and the body as its description. The new item's id and ref as Ids says. A failure → not filed: report its output verbatim.
+
+## Link
+
+- PR title: `<ref>: <gist of the change>`.
+- The PR body's link line: on Azure Boards the ref alone (`AB#1234`), which links the item; on another tracker, the item's link.
+
+After a merge on send: as for an open PR.
 
 ## Pick
 
@@ -23,16 +43,9 @@ The open items in the board's project assigned to Quinn, in the current iteratio
 
 Fetch the item by its id. Not found → stop: "<ref> not found on <board>".
 
-## Claim
-
-- Item in an in-progress state → leave it.
-- Item done or closed → stop and ask whether to reopen it.
-- Else → move it to the tool's first in-progress state (e.g. `Active` or `Doing`). No assignee change.
-
 ## Branch
 
 - Name: hotfix in the title, tags or type (any case) → `hotfix/<id>`; type Bug or Defect, or a bug tag → `bugfix/<id>`; else `feature/<id>`. On number-only trackers that gives `feature/1234`, never `feature/AB-1234`.
-- Base: `develop` if it exists locally or on `origin`, else `main`.
 - Nothing to note on the board: `/send` links the item through the PR's `<ref>`.
 
 ## Import
