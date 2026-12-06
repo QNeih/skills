@@ -42,7 +42,9 @@ Open the link from column K. Indeed, and any page a plain fetch cannot read, goe
 
 Write down: role title, seniority, must-haves, nice-to-haves, domain, posting language, location and remote terms, salary, contact person, the apply channel (portal button, email address or JOIN) and any deadline.
 
-- The posting is gone → tell Quinn, recommend Skipped, and stop.
+Then confirm the offer is **live** at the apply channel itself: open the page the apply button leads to (the employer's portal, Recruitee, Personio, JOIN), or the employer's careers page for an email channel. Job boards keep listing offers the employer has closed, so the board page alone proves nothing. A link from an existing `NOTES.md` counts only after this check, made today.
+
+- The offer is gone (the apply page is missing, redirects to a job list, or says it is closed) → tell Quinn, recommend Skipped, and stop.
 - A core must-have is absent from `facts/` (a Python-first, ML or MLOps role, say) → stop. Recommend Skipped with a new score and a one-line reason, and ask Quinn. On his yes, write B, Status Skipped and the Notes line `Skipped on <YYYY-MM-DD>: <reason>` through Sheet writes, and end there.
 
 **Done when:** you have the posting's facts and a fit verdict, or you stopped.
