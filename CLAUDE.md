@@ -15,7 +15,7 @@ Rules for changing this repo. Terms: `GLOSSARY.md`.
 
 ## README
 
-A change that adds or removes a skill, or changes a skill's flow (its routes, its stops for Quinn, the skills it hands off to), updates `README.md` in the same change: the `## Workflow` diagram, the command list and the skills table.
+A change that adds or removes a skill, or changes a skill's flow (its routes, its stops for Quinn, the skills it hands off to), updates, in the same change, the full flow diagram in `docs/workflow.md` and the skills table in `README.md`; the README's core-loop diagram too when the change touches `/work`, `/build` or `/send`.
 
 ## Tests
 

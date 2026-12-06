@@ -1,0 +1,84 @@
+# Workflow
+
+The full flow of the skills, as Jira and Azure DevOps projects use it. The README shows the core loop.
+
+Blue: a command I type. Yellow: a point where the flow stops for my decision.
+Grey: Matt Pocock's skills. Everything else runs on its own.
+
+```mermaid
+flowchart TD
+    dashboard(["/dashboard"]):::cmd --> dash["Per project: tickets in progress, next ticket,<br/>conflicting PRs, Sentry issues, Dependabot PRs, sessions"]
+    dash --> key{"Dashboard key?"}:::gate
+    key -- "s" --> sentryfix["sentry-fix<br/>lists the top errors"] --> pickerrors{"Which errors?"}:::gate
+    pickerrors --> sentryfixes["One worktree and subagent per error"] --> draftpr["Draft PRs"]
+    key -- "d" --> depreview["dependabot-review<br/>checks every open PR in parallel"] --> verdict["Verdict per PR:<br/>build, behaviour"]
+    key -- "e" --> startproject
+    key -- "→ on a ticket:<br/>background session" --> ticket
+    key -- "→ on an imported ticket:<br/>background session" --> send
+
+    startproject(["/start-project"]):::cmd --> runfile{"Run file?"}
+    runfile -- "none: drafted from the<br/>compose file or package scripts" --> confirmrun{"Run file OK?"}:::gate --> startall
+    runfile -- "yes" --> startall["Start every entry detached;<br/>open the first entry with a port"]
+
+    newproject(["/new-project"]):::cmd --> repo["Folder and git, code repo"] --> host{"Board?"}
+    host -- "board exists: kept" --> setup["Sidebar group"]
+    host -- "code on GitHub" --> ghboard["GitHub board"] --> boardkey{"Key: suggested,<br/>another or none?"}:::gate --> setup
+    host -- "code on another host" --> trackerlink{"Tracker link?"}:::gate --> setup
+    setup --> plan{"Empty project:<br/>plan it?"}:::gate
+    plan -. "offer: small → I type /to-spec" .-> tospec["to-spec"]:::pocock
+    plan -. "offer: big → I type /wayfinder" .-> wayfinder
+    setup --> addwiki{"Brain wiki?"}:::gate
+    addwiki -- "yes: runs /wiki" --> wiki
+
+    wiki(["/wiki PROJECT"]):::cmd --> wikirepo["Wiki repo in the brain:<br/>wiki/projects/Name"] --> pushwiki{"Create the private<br/>GitHub repo and push?"}:::gate
+    pushwiki --> wikitasks["Schedule the daily wiki task<br/>and check the brain sync hook"]
+
+    newticket(["/ticket TEXT"]):::cmd --> asks{"Open questions?"}:::gate --> card["Ticket in Todo on the board:<br/>GitHub issue or Jira issue"] --> ticket
+
+    ticket(["/work KEY"]):::cmd --> prune["Remove finished worktrees<br/>and their branches"] --> claim["Claim on the board: move to its progress state<br/>(settings file; asks once when unknown)<br/>GitHub Project, Jira or other tracker"]
+    claim --> branch["Cut branch from base<br/>in the ticket worktree"]
+    branch --> import[".scratch/KEY-slug/ticket.md<br/>.handoffs/HANDOFF-KEY.md"]
+    import --> route{"Route by<br/>ticket shape"}
+
+    route -- "only the reporter can answer" --> needsinfo["needs-info:<br/>questions for the reporter"]:::gate
+    route -- "bug, cause unclear" --> diagnose["diagnosing-bugs"]:::pocock
+    route -- "clear, one session" --> implement["implement<br/>in a subagent"]:::pocock
+    route -- "open design questions" --> grill["grill-with-docs"]:::pocock
+    route -- "multi-session" --> build
+    route -- "too big or foggy" --> wayfinder["wayfinder<br/>one session per map ticket"]:::pocock
+
+    grill -- "decisions into ticket.md" --> implement
+    wayfinder --> build
+
+    subgraph build ["/build"]
+        direction TB
+        spec["to-spec"]:::pocock --> seams{"Seams OK?"}:::gate
+        seams --> tickets["to-tickets"]:::pocock --> breakdown{"Breakdown OK?"}:::gate
+        breakdown --> implspec["implement-spec<br/>test-first, one subagent<br/>per frontier ticket"]:::pocock
+        implspec --> review["code-review<br/>standards + spec"]:::pocock
+    end
+
+    diagnose --> fixreview["code-review<br/>standards + spec"]:::pocock
+    implement --> fixreview
+    fixreview --> send
+    review --> send
+
+    send(["/send"]):::cmd --> decisions["Check Decisions in ticket.md:<br/>fill when empty, repair lines"] --> commit["Commit by concern"] --> leftovers["Fix leftovers"] --> rebase["Rebase onto the base"] --> lint["npm run lint-fix"] --> test["test.sh or tests/run.sh"] --> push["Push"]
+    rebase -- "conflict" --> conflicts["resolving-merge-conflicts"]:::pocock --> lint
+    push --> pr["Open or reuse PR;<br/>unfixed leftovers → follow-up tickets<br/>(settings: file, the usual on GitHub),<br/>else ask me;<br/>merge it where CLAUDE.md says so"] --> board["Move card to its review state<br/>(settings file; asks once when unknown;<br/>GitHub → Done on merge)"]
+    decisions -- "a choice whose reason<br/>the session doesn't give" --> askwhy{"Why? Rejected?"}:::gate --> commit
+    decisions -- "nothing on the branch:<br/>close with a reason" --> board
+    board --> decision["Decision note into the brain:<br/>raw/Name"]
+    decision -. "read by the daily wiki task" .-> wikitasks
+    decision --> cleanup["Stop the ticket's dev servers;<br/>delete branch, worktree,<br/>.scratch and .handoffs"]
+
+    apply(["/apply"]):::cmd --> posting["Pick the sheet row,<br/>read the posting"] --> fit{"Core needs<br/>in my facts?"}
+    fit -- "no" --> skip{"Mark Skipped?"}:::gate
+    fit -- "yes" --> tailor["Tailor the CV, write the letter,<br/>build the PDFs"] --> reviewer["Reviewer checks both against<br/>facts, tailoring rules, posting"]
+    reviewer --> fixes{"Apply the fixes?"}:::gate --> handoff["PDFs to me, apply channel,<br/>salary expectation, NOTES.md"]
+    handoff --> applied{"Applied?"}:::gate --> markapplied["Row found anew, set Applied,<br/>read back"]
+
+    classDef cmd fill:#2563eb,stroke:#1e40af,color:#fff
+    classDef gate fill:#facc15,stroke:#a16207,color:#000
+    classDef pocock fill:#6b7280,stroke:#374151,color:#fff
+```
