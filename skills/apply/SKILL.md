@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 **CV repo**: `cv/` under the projects root named in `~/.claude/CLAUDE.md`. Run every command from there, and call Python as `python` (Windows has no `python3`). `facts/` is the source of truth for every claim. An application's files go into `applications/<slug>/`, which is git-ignored and never committed. `<slug>` is the company name in lowercase with dashes (`projekt-3t`).
 
-**Sheet**: spreadsheet `1_k-NTc2z9Zy2V7_p2IMGQGLn9vxV_rkJwHnl8mWsm0w`, tab `Jobs`, read and written with the Google Sheets connector (`get_values`, `update_values`). Columns: A Found, B Score, C Company, D Role, E Salary posted, F Salary estimate, G Remote, H Stack, I Fintech, J Source, K link, L Why it fits, M Status, N Notes. Status is one of New, Maybe, Interested, To apply, Applied, Interview, Offer, Rejected, Skipped.
+**Sheet**: spreadsheet `1_k-NTc2z9Zy2V7_p2IMGQGLn9vxV_rkJwHnl8mWsm0w`, tab `Jobs`, read and written with the Google Sheets connector (`get_values`, `update_values`; `append_values` for the Stoa row in step 7). Columns: A Found, B Score, C Company, D Role, E Salary posted, F Salary estimate, G Remote, H Stack, I Fintech, J Source, K link, L Why it fits, M Status, N Notes. Status is one of New, Maybe, Interested, To apply, Applied, Interview, Offer, Rejected, Skipped.
 
 ## Sheet writes
 
@@ -109,4 +109,11 @@ Only after Quinn says he has applied. Through Sheet writes, set Status to `Appli
 
 `Applied by Quinn on <YYYY-MM-DD> through <channel>; <files>; salary expectation <x>`
 
-**Done when:** the read-back shows the row with Status Applied and the new Notes line.
+Then count it in Stoa, so the Career `applications` key result moves at once. The daily Jobs task adds the same row each morning for any Applied job that lacks one; this step only removes the wait.
+
+1. Read `result_checks!A:G` of the Stoa sheet, spreadsheet `1qatf9iko6XP241ceoxV9Gf2uhG7WMV8j2ez93HQq5-0`. Columns: id, result, day, checked_at, note, minutes_since_last, removed_at.
+2. Build the id `job-<company-slug>-<role-slug>-applied` from columns C and D: lowercase; ä, ö, ü, ß as a, o, u, ss; every run of other characters as one dash; no dash at either end. (`Projekt 3T GmbH`, `Senior Conversational AI Engineer (gn) - Voice & Chat Agents` → `job-projekt-3t-gmbh-senior-conversational-ai-engineer-gn-voice-chat-agents-applied`.)
+3. A row with that id already exists → done. Also done when a row with result `applications` has a note that starts with `<company> —` and names the same role: the Jobs task counted it under another id.
+4. Otherwise append one row with `append_values`, every value plain text: the id, `applications`, the application date (`YYYY-MM-DD`), now as ISO 8601 with offset, `<company> — <role>` (role without `(m/w/d)`-style tags), `0`, empty. Never edit or delete a row there.
+
+**Done when:** the read-back shows the row with Status Applied and the new Notes line, and `result_checks` holds exactly one `applications` row for the job.
