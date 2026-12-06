@@ -26,10 +26,11 @@ ids=$(git -C "$dir" grep -hIoE '[A-Za-z0-9.-]*\.ingest[A-Za-z0-9.-]*\.sentry\.io
 # ponytail: one page per organization (100 projects); paginate if an organization ever has more
 orgs=$(sentry api organizations/ 2>&1) || none "sentry api organizations/ failed: $(head -1 <<<"$orgs")"
 projects=
-for org in $(jq -r '.[].slug' <<<"$orgs" 2>/dev/null); do
+# jq on Windows ends its lines with CR; strip it so slugs and ids compare
+for org in $(jq -r '.[].slug' <<<"$orgs" 2>/dev/null | tr -d '\r'); do
   list=$(sentry api "organizations/$org/projects/" 2>&1) ||
     none "sentry api organizations/$org/projects/ failed: $(head -1 <<<"$list")"
-  projects+=$(jq -r --arg o "$org" '.[] | "\(.id) \($o)/\(.slug)"' <<<"$list")$'\n'
+  projects+=$(jq -r --arg o "$org" '.[] | "\(.id) \($o)/\(.slug)"' <<<"$list" | tr -d '\r')$'\n'
 done
 found= missing=
 for id in $ids; do
