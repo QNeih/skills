@@ -61,6 +61,8 @@ origin_host() {
     file://*) u=${u#file://} ;;
     *://*) u=${u#*://}; u=${u%%/*}; u=${u##*@}; u=${u%%:*}; u=$(tr '[:upper:]' '[:lower:]' <<<"$u") ;;
     /*|.*) ;;
+    # a local path as git for Windows prints it (C:/...), in the form pwd prints
+    [A-Za-z]:[/\\]*) if command -v cygpath >/dev/null 2>&1; then u=$(cygpath -u "$u"); fi ;;
     *:*) u=${u%%:*}; u=${u##*@}; u=$(tr '[:upper:]' '[:lower:]' <<<"$u") ;;
   esac
   echo "$u"
