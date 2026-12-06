@@ -1,11 +1,12 @@
 # skills
 
-My Claude Code skills.
+Claude Code skills that take a ticket from the board to a reviewed pull request. I type `/work KEY`: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, build test-first in subagents, or break a big ticket down) and works it. `/send` then commits, tests, rebases and opens the pull request. The flow stops only where a person has to decide, and it never merges.
 
-Tickets of projects on a GitHub board are done by the Factory in the
-[dashboard](https://github.com/QNeih/dashboard): I start a ticket there, answer a
-question when one comes up, and merge the pull request. The dashboard also sets up a new
-project, starts a project and adds a ticket in code, without a session.
+- **Boards:** GitHub Projects, Jira and Azure DevOps, through their CLIs and MCP servers.
+- **Built from:** Markdown skills for Claude Code, Bash scripts with their own tests (`bash tests/run.sh`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
+- **Flow at a glance:** the diagram under [Workflow](#workflow).
+
+Projects on a GitHub board run the same flow from my local dashboard app (a private repo), which starts a ticket without typing the commands.
 
 Projects on a Jira board or on Azure DevOps keep the flow of these skills: per ticket I
 type two commands, `/work` and `/send`; everything in between runs on its own and stops
