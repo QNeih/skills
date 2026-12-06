@@ -110,6 +110,8 @@ customer_owner() {
   done
   echo "$owner"
 }
+# cause <git output>: its first line that is no warning (git for Windows warns about line endings first)
+cause() { grep -vm1 '^warning: ' <<<"$1" || head -1 <<<"$1"; }
 
 # publish: commit the settings file alone on the default branch and push it
 publish() {
@@ -127,7 +129,7 @@ publish() {
   git -C "$dir" add .claude/project.md
   if ! err=$(git -C "$dir" commit -q -m "Update project settings" -- .claude/project.md 2>&1); then
     git -C "$dir" reset -q -- .claude/project.md
-    echo "could not fix: commit failed: $(head -1 <<<"$err"); $settings stays uncommitted"
+    echo "could not fix: commit failed: $(cause "$err"); $settings stays uncommitted"
     return 1
   fi
   if ! err=$(git -C "$dir" push -q -u origin HEAD 2>&1); then
@@ -138,7 +140,7 @@ publish() {
       git -C "$dir" update-ref -d HEAD
     fi
     git -C "$dir" reset -q -- .claude/project.md
-    echo "could not fix: push of $branch failed: $(head -1 <<<"$err"); $settings stays uncommitted"
+    echo "could not fix: push of $branch failed: $(cause "$err"); $settings stays uncommitted"
     return 1
   fi
   echo "published: $settings"
