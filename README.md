@@ -12,7 +12,7 @@ Blue: a command I type. Yellow: the flow stops for my decision. Everything else 
 The full flow, with every route and the setup skills, is in [docs/workflow.md](docs/workflow.md).
 
 ```mermaid
-flowchart LR
+flowchart TD
     work(["/work KEY"]):::cmd --> claim["Claim the ticket,<br/>cut a branch"] --> route{"Route by<br/>ticket shape"}
     route -- "bug" --> diagnose["Diagnose"]
     route -- "open questions" --> grill{"Grill me"}:::gate
