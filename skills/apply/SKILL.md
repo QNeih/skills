@@ -45,6 +45,8 @@ Write down: role title, seniority, must-haves, nice-to-haves, domain, posting la
 Then confirm the offer is **live** at the apply channel itself: open the page the apply button leads to (the employer's portal, Recruitee, Personio, JOIN), or the employer's careers page for an email channel. Job boards keep listing offers the employer has closed, so the board page alone proves nothing. A link from an existing `NOTES.md` counts only after this check, made today.
 
 - The offer is gone (the apply page is missing, redirects to a job list, or says it is closed) → tell Quinn, recommend Skipped, and stop.
+- The posting rules out full remote from Germany (on-site, hybrid with set office days, or remote only in another country) → write B unchanged, Status Skipped and the Notes line `Skipped on <YYYY-MM-DD>: <remote terms as posted>` through Sheet writes, tell Quinn in one line, and go back to step 1 for the next job. Quinn applies to remote jobs only.
+- The remote terms are unclear (a "hybrid/remote" scheme, office cities listed, no word on office days) → go on, and make it the first risk in `NOTES.md` and the hand-off, with the question for the recruiter.
 - A core must-have is absent from `facts/` (a Python-first, ML or MLOps role, say) → stop. Recommend Skipped with a new score and a one-line reason, and ask Quinn. On his yes, write B, Status Skipped and the Notes line `Skipped on <YYYY-MM-DD>: <reason>` through Sheet writes, and end there.
 
 **Done when:** you have the posting's facts and a fit verdict, or you stopped.
