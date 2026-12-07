@@ -85,7 +85,7 @@ for e in entries:
         continue
     if exe not in daemon_up:
         daemon_up[exe] = run([exe, "info"], wt).returncode == 0
-    if not daemon_up[exe]:  # no daemon: nothing can be running
+    if not daemon_up[exe]:
         continue
     base = [exe, *args[:args.index("up")]]
     folder = os.path.realpath(os.path.join(wt, e.get("cwd", "")))
