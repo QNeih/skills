@@ -26,7 +26,7 @@ The ratchet reads tracked files only: `git add` a new file before a check, or it
 Limits: the script counts by the shape of a line, in tracked files.
 
 - Counted though no comment: a line that starts with the comment marker inside a heredoc or a Python multi-line string, and a CSS selector line that starts with `* {`. A few such lines stay in the file's baseline line; a file full of them gets a line in `.comment-ratchet-ignore`.
-- A comment the script misses: a trailing comment in a shell script, and a JSX `{/* … */}`. Step 2 finds those by reading the file.
+- A comment the script misses: a trailing comment in a shell script, a shell comment inside a Jenkinsfile `sh` block, and the continuation lines of a `/* … */` block that do not start with `*`. Step 2 finds those by reading the file.
 
 `bash R` prints `ok (<n> comment lines)`. That `<n>` is **before**.
 

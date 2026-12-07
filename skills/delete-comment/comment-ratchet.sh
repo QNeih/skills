@@ -27,7 +27,9 @@ count_file() {
     *.py) full='^[[:space:]]*#'; trailing='[^[:space:]][[:space:]]+#[[:space:]]' ;;
     *.sh|*.bash|*.zsh|Dockerfile|*/Dockerfile|*.dockerfile) full='^[[:space:]]*#'; trailing='' ;;
     *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.cs|*.groovy|Jenkinsfile|*/Jenkinsfile|*.css|*.scss)
-      full='^[[:space:]]*(//|/\*|\*[[:space:]/]|\*$)'; trailing='[;,){}][[:space:]]*//[[:space:]]' ;;
+      full='^[[:space:]]*(//|/\*|\{/\*|\*[[:space:]/]|\*$)'; trailing='([];,){}][[:space:]]*//[[:space:]]|[>)][[:space:]]*\{/\*)' ;;
+    *.html|*.htm|*.svg|*.xml|*.xaml|*.csproj|*.fsproj|*.props|*.targets|*.vue|*.svelte)
+      full='^[[:space:]]*<!--'; trailing='>[[:space:]]*<!--' ;;
     *.sql) full='^[[:space:]]*--'; trailing='' ;;
     *) return 0 ;;
   esac

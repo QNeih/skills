@@ -77,4 +77,15 @@ out=$(cd "$FIX" && bash "$RATCHET" --help); rc=$?
 exits "help: prints outside a repo" $rc 0
 expect "help: names every mode" "$(grep -c 'comment-ratchet.sh  *\(init\|update\|list F\|  check\)' <<<"$out")" "4"
 
+printf '<div>\n  {/* jsx */}\n  <b />{/* after */}\n</div>\n' > "$r/d.tsx"
+printf '[InlineData(1)] // first case\nint y;\n' > "$r/e.cs"
+printf '<!-- markup -->\n<p>x</p> <!-- after -->\n<p>y</p>\n' > "$r/f.html"
+printf '<Project>\n  <!-- why -->\n</Project>\n' > "$r/g.csproj"
+same "jsx: a {/* */} line and one after an element are counted" "$(ratchet list d.tsx)" "2:  {/* jsx */}
+3:  <b />{/* after */}"
+same "trailing: a comment after an attribute is counted" "$(ratchet list e.cs)" "1:[InlineData(1)] // first case"
+same "markup: html comments are counted" "$(ratchet list f.html)" "1:<!-- markup -->
+2:<p>x</p> <!-- after -->"
+same "markup: project file comments are counted" "$(ratchet list g.csproj)" "2:  <!-- why -->"
+
 done_testing
