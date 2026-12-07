@@ -1,41 +1,45 @@
 #!/usr/bin/env bash
-# The settings file of a project, <main checkout>/.claude/project.md: the one script that reads
-# and writes its front matter. DIR is the checkout, or any folder inside it (a worktree included).
-#   settings.sh get DIR KEY
-#       prints the value of KEY, quotes at its ends stripped; prints nothing when the file or the
-#       line is missing. Exits 0. A board state (progress, review, close, done) or `followups`
-#       without a line prints the usual value for the kind of board, where there is one:
-#                     github        jira          any other tracker
-#         progress    In Progress   In Progress   -
-#         review      In Progress   Code Review   -
-#         close       Done          -             -
-#         done        Done          Done          -
-#         followups   file          ask           ask
-#       The kind comes from the `board` line: none or `github` → github; `jira` or a link on
-#       atlassian.net → jira; anything else → another tracker. No settings file → no usual value.
-#       GitHub's `followups` is `file` only with a `project` line (the Project a new ticket joins),
-#       else `ask`.
-#   settings.sh set DIR KEY VALUE
-#       sets one line of the front matter (replaced, or added at its end); creates the file and
-#       its front matter when missing. Commits nothing. Prints `saved: KEY in FILE`.
-#   settings.sh publish DIR [KEY VALUE]
-#       with KEY VALUE, sets the line first; then commits the settings file alone and pushes it,
-#       so every worktree and colleague reads the same settings; in a customer repo it only saves.
-#       Prints one line and exits 0 on:
-#         published: FILE                           committed and pushed
-#         nothing to publish: FILE                  the file has no uncommitted change
-#         not published: DIR is no git repository   the file is saved, nothing to commit to
-#         not published: DIR is a customer repo (owner OWNER); FILE stays on this machine
-#                                                   origin's owner is not one of OWN_OWNERS
-#                                                   (default `QNeih QuinnNei`); the file is saved
-#                                                   and never committed, so the customer's repo
-#                                                   holds no `.claude` file
-#       Prints `could not fix: CAUSE` and exits 1, leaving the file saved and uncommitted, when
-#       the checkout is on a branch other than the default branch, or the commit or the push fails.
-#       KEY and VALUE must each be one line; a newline is refused and the file stays as it was.
+print_help() {
+  cat <<'HELP'
+The settings file of a project, <main checkout>/.claude/project.md: the one script that reads
+and writes its front matter. DIR is the checkout, or any folder inside it (a worktree included).
+  settings.sh get DIR KEY
+      prints the value of KEY, quotes at its ends stripped; prints nothing when the file or the
+      line is missing. Exits 0. A board state (progress, review, close, done) or `followups`
+      without a line prints the usual value for the kind of board, where there is one:
+                    github        jira          any other tracker
+        progress    In Progress   In Progress   -
+        review      In Progress   Code Review   -
+        close       Done          -             -
+        done        Done          Done          -
+        followups   file          ask           ask
+      The kind comes from the `board` line: none or `github` → github; `jira` or a link on
+      atlassian.net → jira; anything else → another tracker. No settings file → no usual value.
+      GitHub's `followups` is `file` only with a `project` line (the Project a new ticket joins),
+      else `ask`.
+  settings.sh set DIR KEY VALUE
+      sets one line of the front matter (replaced, or added at its end); creates the file and
+      its front matter when missing. Commits nothing. Prints `saved: KEY in FILE`.
+  settings.sh publish DIR [KEY VALUE]
+      with KEY VALUE, sets the line first; then commits the settings file alone and pushes it,
+      so every worktree and colleague reads the same settings; in a customer repo it only saves.
+      Prints one line and exits 0 on:
+        published: FILE                           committed and pushed
+        nothing to publish: FILE                  the file has no uncommitted change
+        not published: DIR is no git repository   the file is saved, nothing to commit to
+        not published: DIR is a customer repo (owner OWNER); FILE stays on this machine
+                                                  origin's owner is not one of OWN_OWNERS
+                                                  (default `QNeih QuinnNei`); the file is saved
+                                                  and never committed, so the customer's repo
+                                                  holds no `.claude` file
+      Prints `could not fix: CAUSE` and exits 1, leaving the file saved and uncommitted, when
+      the checkout is on a branch other than the default branch, or the commit or the push fails.
+      KEY and VALUE must each be one line; a newline is refused and the file stays as it was.
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -eu
 
-# Main checkout of the folder (also from worktrees and subfolders); no git → the folder itself
 main_dir() {
   local common
   if common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
@@ -45,14 +49,11 @@ main_dir() {
   fi
 }
 
-# get_line KEY: front matter property of the settings file, quotes at its ends stripped
 get_line() {
   awk -v k="$1" 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
     index($0, k ":") == 1 { v = substr($0, length(k) + 2); gsub(/^[ \t"\x27]+|[ \t"\x27]+$/, "", v); print v; exit }' "$settings" 2>/dev/null || true
 }
 
-# usual KEY: the usual value of a board state or `followups` for the kind of board; nothing where
-# projects differ too much to guess, and nothing without a settings file
 usual() {
   [ -f "$settings" ] || return 0
   local kind
@@ -70,7 +71,6 @@ usual() {
   esac
 }
 
-# set_line KEY VALUE: one front matter line of the settings file; creates file and front matter when missing
 set_line() {
   case $1$2 in *$'\n'*) echo "settings.sh: KEY and VALUE must each be one line" >&2; exit 1 ;; esac
   mkdir -p "$(dirname "$settings")"
@@ -83,7 +83,6 @@ set_line() {
     { print }' "$settings" > "$settings.tmp" && mv "$settings.tmp" "$settings"
 }
 
-# default_branch: the branch origin's HEAD names, else main or master, whichever exists
 default_branch() {
   local b
   if b=$(git -C "$dir" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); then echo "${b#origin/}"; return; fi
@@ -92,15 +91,12 @@ default_branch() {
   done
 }
 
-# origin_owner: the account or organisation origin's URL names (github.com/OWNER/…,
-# git@host:OWNER/…, dev.azure.com/OWNER/…); nothing for no origin or a local path
 origin_owner() {
   local url
   url=$(git -C "$dir" config --get remote.origin.url 2>/dev/null) || return 0
   sed -nE 's#^[a-z+]+://([^@/]+@)?[^/]+/([^/]+)/.*#\2#p; s#^[^/:@]+@[^/:]+:/?([^/]+)/.*#\1#p' <<<"$url" | head -1
 }
 
-# customer_owner: origin's owner when it is not one of OWN_OWNERS (case-insensitive); else nothing
 customer_owner() {
   local owner own
   owner=$(origin_owner)
@@ -110,10 +106,16 @@ customer_owner() {
   done
   echo "$owner"
 }
-# cause <git output>: its first line that is no warning (git for Windows warns about line endings first)
-cause() { grep -vm1 '^warning: ' <<<"$1" || head -1 <<<"$1"; }
+first_line_that_is_no_warning() { grep -vm1 '^warning: ' <<<"$1" || head -1 <<<"$1"; }
 
-# publish: commit the settings file alone on the default branch and push it
+undo_last_commit() {
+  if git -C "$dir" rev-parse -q --verify HEAD~1 >/dev/null; then
+    git -C "$dir" reset -q --soft HEAD~1
+  else
+    git -C "$dir" update-ref -d HEAD
+  fi
+}
+
 publish() {
   local branch default err customer
   git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { echo "not published: $dir is no git repository"; return 0; }
@@ -129,18 +131,13 @@ publish() {
   git -C "$dir" add .claude/project.md
   if ! err=$(git -C "$dir" commit -q -m "Update project settings" -- .claude/project.md 2>&1); then
     git -C "$dir" reset -q -- .claude/project.md
-    echo "could not fix: commit failed: $(cause "$err"); $settings stays uncommitted"
+    echo "could not fix: commit failed: $(first_line_that_is_no_warning "$err"); $settings stays uncommitted"
     return 1
   fi
   if ! err=$(git -C "$dir" push -q -u origin HEAD 2>&1); then
-    # undo the commit; when it was the repo's first, there is no parent to go back to
-    if git -C "$dir" rev-parse -q --verify HEAD~1 >/dev/null; then
-      git -C "$dir" reset -q --soft HEAD~1
-    else
-      git -C "$dir" update-ref -d HEAD
-    fi
+    undo_last_commit
     git -C "$dir" reset -q -- .claude/project.md
-    echo "could not fix: push of $branch failed: $(cause "$err"); $settings stays uncommitted"
+    echo "could not fix: push of $branch failed: $(first_line_that_is_no_warning "$err"); $settings stays uncommitted"
     return 1
   fi
   echo "published: $settings"
