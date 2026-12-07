@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Project note lookup of /wiki (skills/wiki/vault-lookup.sh) against a fixture vault.
 . "$(dirname "$0")/lib.sh"
 LOOKUP="$REPO_DIR/skills/wiki/vault-lookup.sh"
 fixture_new

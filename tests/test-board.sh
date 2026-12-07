@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Board script (board.sh) with the stand-in gh: create makes the Project, its link to the code repo,
-# the labels and the settings file without doing anything twice, and commits nothing.
 . "$(dirname "$0")/lib.sh"
 SK="$REPO_DIR/skills/work"
 fixture_new
@@ -12,7 +10,6 @@ linked() { printf '{"data":{"repository":{"projectsV2":{"nodes":[%s]}}}}' "$1"; 
 settings() { cat "$1/.claude/project.md"; }
 lacks() { grep -q "^$2:" "$1/.claude/project.md" && fail "$3" || pass "$3"; }
 
-# Fresh project with a key, nested layout: nothing exists on GitHub yet
 P="$PROJECTS_ROOT/acme/acme"
 fixture_repo "$P" https://github.com/QuinnNei/acme.git
 gh_can 'project create --owner QuinnNei' '7'
@@ -42,7 +39,6 @@ lacks "$P" owner "create: no owner line when the Project's owner is the repo's"
 expect "create: commits nothing" "$(git -C "$P" rev-list --count HEAD)" "1"
 expect "create: leaves the settings file to commit" "$(git -C "$P" status --porcelain)" "?? .claude/"
 
-# Rerun: the settings name the Project and the repo lists it; nothing is made twice
 reset_gh
 gh_can 'api graphql -F owner=QuinnNei -F name=acme' "$(linked '{"number":7,"owner":{"login":"QuinnNei"}}')"
 before=$(settings "$P")
@@ -52,13 +48,11 @@ for c in 'project create' 'project link' 'project list' 'project edit'; do
 done
 [ "$(settings "$P")" = "$before" ] && pass "rerun: settings file identical" || fail "rerun: settings file identical"
 
-# Linked to another owner's Project of the same number: still linked to this one
 reset_gh
 gh_can 'api graphql -F owner=QuinnNei -F name=acme' "$(linked '{"number":7,"owner":{"login":"lisegmbh"}}')"
 bash "$SK/board.sh" create "$P" >/dev/null
 expect "other owner's Project of that number: links this one" "$(gh_calls)" "project link 7 --owner QuinnNei --repo QuinnNei/acme"
 
-# Flat layout, no key: the Project is titled with the name alone
 F="$PROJECTS_ROOT/solo"
 fixture_repo "$F" git@github.com:QNeih/solo.git
 reset_gh
@@ -70,7 +64,6 @@ expect "flat: settings in the checkout" "$(settings "$F")" "project: 3"
 lacks "$F" key "no key: no key line"
 grep -q '^key:' <<<"$out" && fail "no key: no key printed" || pass "no key: no key printed"
 
-# No settings yet, a Project titled <name> (<KEY>) exists: reused, its key taken over
 P2="$PROJECTS_ROOT/beta/beta"
 fixture_repo "$P2" https://github.com/QuinnNei/beta.git
 reset_gh
@@ -83,7 +76,6 @@ for c in 'project create' 'project edit'; do
   [ "$(count "^$c")" = 0 ] && pass "found by title: no '$c'" || fail "found by title: no '$c'"
 done
 
-# A Project titled <name> alone and a key given: reused, and its title gets the key
 P3="$PROJECTS_ROOT/gamma/gamma"
 fixture_repo "$P3" https://github.com/QuinnNei/gamma.git
 reset_gh
@@ -93,7 +85,6 @@ expect "found by title without a key: reused" "$out" "number: 6"
 expect "found by title without a key: title gets the key" "$(gh_calls)" "project edit 6 --owner QuinnNei --title gamma (GAM)"
 [ "$(count '^project create')" = 0 ] && pass "found by title without a key: none created" || fail "found by title without a key: none created"
 
-# A key given later, for a board made without one: title and settings get it; the next run changes nothing
 reset_gh
 out=$(bash "$SK/board.sh" create "$F" --key SOL)
 expect "key given later: the title gets it" "$(gh_calls)" "project edit 3 --owner QNeih --title solo (SOL)"
@@ -104,7 +95,6 @@ reset_gh
 bash "$SK/board.sh" create "$F" --key SOL >/dev/null
 [ "$(count '^project edit')" = 0 ] && pass "key already saved: title left alone" || fail "key already saved: title left alone"
 
-# A Project of that name under another key is another board: a new one is made
 P4="$PROJECTS_ROOT/delta/delta"
 fixture_repo "$P4" https://github.com/QuinnNei/delta.git
 reset_gh
@@ -114,7 +104,6 @@ out=$(bash "$SK/board.sh" create "$P4" --key DLT)
 expect "another key in the title: new Project" "$(gh_calls)" "project create --owner QuinnNei --title delta (DLT) --format json --jq .number"
 expect "another key in the title: its number" "$out" "number: 12"
 
-# The Project under another owner than the repo's: owner saved; from a ticket worktree the settings land in the main checkout
 P5="$PROJECTS_ROOT/eps/eps"
 fixture_repo "$P5" https://github.com/QuinnNei/eps.git
 fixture_worktree "$P5" 2
@@ -126,7 +115,6 @@ expect "other owner: linked to the code repo" "$(gh_calls)" "project link 10 --o
 expect "other owner: saved" "$(settings "$P5")" "owner: lisegmbh"
 expect "from a worktree: settings in the main checkout" "$out" "settings: $P5/.claude/project.md"
 [ ! -e "$P5/.claude/worktrees/2/.claude/project.md" ] && pass "from a worktree: none in the worktree" || fail "from a worktree: none in the worktree"
-# and the saved owner and key are used on the next run
 reset_gh
 bash "$SK/settings.sh" set "$P5" key EPS >/dev/null
 sed -i.bak '/^project:/d' "$P5/.claude/project.md" && rm "$P5/.claude/project.md.bak"
@@ -135,7 +123,6 @@ out=$(bash "$SK/board.sh" create "$P5")
 expect "settings owner and key: found again by title" "$out" "number: 10"
 expect "settings owner: asked for its Projects" "$(gh_calls | head -1)" "project list --owner lisegmbh -L 200 --format json"
 
-# A repo setting names the code repo when the checkout has no origin; with neither it fails before any gh call
 P6="$PROJECTS_ROOT/zeta/zeta"
 fixture_repo "$P6"
 reset_gh
@@ -148,7 +135,6 @@ bash "$SK/board.sh" create "$P6" >/dev/null
 expect "repo setting: Project linked to it" "$(gh_calls)" "project link 2 --owner Org --repo Org/zeta-code"
 expect "repo setting: labels go to it" "$(gh_calls)" "label create urgent --repo Org/zeta-code --force"
 
-# suggest-key: first letter, then following consonants; never a key another board under the projects root uses
 export PROJECTS_ROOT="$FIX/keys"
 S="$PROJECTS_ROOT/skills"; fixture_repo "$S"
 expect "suggest-key: skills -> SKL" "$(bash "$SK/board.sh" suggest-key "$S")" "suggestion: SKL"

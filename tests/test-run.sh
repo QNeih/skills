@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# run.sh: a test that exits 3 (a usage limit) stops the run with a no-result line, not FAILED;
-# a plain failure goes on to the next test and ends with FAILED.
 . "$(dirname "$0")/lib.sh"
 fixture_new
 

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# find-claude.sh (worktree.sh reads sessions through it): the claude on PATH wins; without one
-# the installer's ~/.local/bin/claude is printed, also when it does not exist.
 . "$(dirname "$0")/lib.sh"
 fixture_new
 find_it() { HOME="$FIX/home" PATH="$1" bash "$REPO_DIR/skills/work/find-claude.sh"; }

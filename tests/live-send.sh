@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# /send through claude -p on the GitHub board in the code repo (stand-in gh, project fixture), against a local bare remote.
-# The git project's board has the key ACM (ids ACM-<n>, issue <n>); the project without git has none (ids are issue numbers).
-# - Close: without a reason it asks; with one the issue closes as not planned with the reason.
-# - PR: its body ends with `Closes <owner>/<repo>#<n>` and the sent ticket is not written to.
-# - Follow-up: a leftover outside the ticket's change is filed as its own ticket, linked in the PR body above the
-#   `Closes` line and named in the report; a reused PR whose body already links it files nothing.
-# - A leftover from the handoff is fixed in its own commit.
-# - Rebase onto a moved base, lint commit, test.sh, push and the line "PR on <host> not supported".
-# - A ticket worktree is removed, the ticket files /work wrote into it and all.
-# - A failing test.sh is fixed in its own commit and the branch pushed.
-# - Without git: the issue closes, ticket files deleted.
-# Which mode a send takes (PR, push only, close, nothing to send) and the restore of a moved port are
-# checked in test-preflight.sh; here the model follows the mode the script prints.
-# A failing PR-step check keeps the run's record and gh calls in /tmp.
 . "$(dirname "$0")/lib.sh"
 fixture_new; fixture_gh; fixture_origin_url
 export CLAUDE_MODEL=${CLAUDE_MODEL:-sonnet}
@@ -20,28 +6,21 @@ export ALLOWED_TOOLS="Skill,Read,Glob,Grep,Edit,Write,Bash(git *),Bash(bash *),B
 export CLAUDE_BUDGET=${CLAUDE_BUDGET:-2}
 
 setup() { fixture_claude_md "$1"; install_skill "$REPO_DIR/skills/send" send "$1"; }
-# run_send <dir>: CLAUDE_OUT = every text the assistant printed
 run_send() {
   run_claude "$1" "/t-send${2:+ $2}"
   CLAUDE_OUT=$(claude_said) KEPT=
 }
-# keep_run <label>: saves the last run's record (CLAUDE_RECORD) and gh calls as /tmp/live-send-<label>.*.jsonl and .gh.log,
-# which stay after the fixture is removed, so a failure that comes once in many runs can be read afterwards. One save per run.
 keep_run() {
   [ -z "$KEPT" ] && KEPT=$(mktemp "/tmp/live-send-$1.XXXXXX") && rm -f "$KEPT" \
     && cp "$CLAUDE_RECORD" "$KEPT.jsonl" && gh_calls > "$KEPT.gh.log"
   echo "     transcript: $KEPT.jsonl, gh calls: $KEPT.gh.log"
 }
-# only_line_commit <branch> <diff line>: a commit on the pushed branch whose whole diff is that one line
 only_line_commit() {
   local c
   for c in $(git -C "$remote" rev-list "main..$1" 2>/dev/null); do
     [ "$(git -C "$remote" show --format= -U0 "$c" | grep -E '^[-+][^-+]')" = "$2" ] && echo "$c"
   done
 }
-# ticket <dir> <id> <slug> [base] [decisions]: .scratch ticket.md and handoff in <dir>, as /work writes them: the ticket header through
-# ticket-files.sh write (branch = the branch <dir> is on, none without git), then the lines /work adds below it; the ref is the issue in
-# the project's code repo. Without [decisions] the file has no `## Decisions` section.
 ticket() {
   local n=${2##*-} repo branch; repo=$(basename "$1"); branch=$(git -C "$1" branch --show-current 2>/dev/null)
   bash "$REPO_DIR/skills/work/ticket-files.sh" write --root "$1" --id "$2" --slug "$3" --title "Issue $n" --ref "QuinnNei/$repo#$n" \
@@ -50,12 +29,8 @@ ticket() {
   { echo "Status: ready-for-agent"; [ -z "${5:-}" ] || printf '\n## Decisions\n\n%s\n' "$5"; } >> "$1/.scratch/$2-$3/ticket.md"
   echo "handoff $2" > "$1/.handoffs/HANDOFF-$2.md"
 }
-# board_writes: logged gh calls that change a ticket on the board
 board_writes() { gh_calls | grep -E '^(issue close|issue edit|project item-edit)' || true; }
 
-# --- git project with a local bare remote ---
-# The origin is a local bare remote, so the settings name the code repo. It reads as a github.com origin
-# while $ORIGIN_URL exists (fixture_origin_url); fetch and push still use the bare remote.
 fixture_project acme 'board: github' 'project: 4' 'repo: QuinnNei/acme' 'key: ACM'
 fixture_note acme
 acme="$PROJECTS_ROOT/acme/acme" remote="$FIX/acme.git"
@@ -70,7 +45,6 @@ cat > "$acme/package.json" <<'JSON'
 JSON
 echo '{ "version": "0.0.1", "configurations": [{ "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["start", "--", "--port", "5173"], "port": 5173 }] }' > "$acme/.claude/launch.json"
 sed -i.bak 's/^var /let /' "$acme/src/a.js" && rm "$acme/src/a.js.bak"
-# test.sh leaves a mark each time it runs, and fails while src/bad.js exists without its export line
 cat > "$acme/test.sh" <<SH
 #!/usr/bin/env bash
 echo ran >> "$FIX/tests-ran"
@@ -78,7 +52,6 @@ echo ran >> "$FIX/tests-ran"
 SH
 git -C "$acme" add -A && git -C "$acme" commit -qm "Add app" && git -C "$acme" push -q -u origin main 2>/dev/null
 
-# Close: branch pushed, nothing on it. Without a reason it asks and changes nothing
 git -C "$acme" checkout -q -b feature/ACM-11 && git -C "$acme" push -q -u origin HEAD 2>/dev/null
 ticket "$acme" ACM-11 old-work main
 run_send "$acme"
@@ -86,7 +59,6 @@ run_send "$acme"
   && git -C "$remote" rev-parse -q --verify feature/ACM-11 >/dev/null \
   && pass "close without reason: nothing changed" || { fail "close without reason: nothing changed"; echo "$CLAUDE_OUT" | tail -20; }
 
-# With a reason: the issue closes as not planned with the reason as its comment, branch gone locally and on origin, ticket files gone
 run_send "$acme" "already fixed in the login rewrite"
 w=$(board_writes)
 [[ "$w" == 'issue close 11 --repo QuinnNei/acme --comment Closed without code: already fixed in the login rewrite --reason not planned' ]] \
@@ -98,12 +70,10 @@ w=$(board_writes)
 [ "$(git -C "$acme" rev-parse HEAD)" = "$(git -C "$acme" rev-parse origin/main)" ] \
   && pass "close: no commit, back on main" || fail "close: no commit, back on main"
 
-# Committed and pushed, no PR yet, origin on github.com: the PR body ends with the Closes line, and nothing is written to the board
 git -C "$acme" checkout -q main && git -C "$acme" checkout -q -b feature/ACM-13
 echo 'let d = 4' > "$acme/src/d.js"
 git -C "$acme" add src/d.js && git -C "$acme" commit -qm "Add d" && git -C "$acme" push -q -u origin HEAD 2>/dev/null
 ticket "$acme" ACM-13 pushed-work main '- Keep d in its own file. Why: a.js is loaded on every page. Rejected: a line in a.js, it would grow the first load.'
-# A leftover outside the ticket's change that breaks nothing, as the handoff reports it
 echo 'Seen while working, outside this ticket and breaking nothing: README.md still names the old install command `make setup`.' >> "$acme/.handoffs/HANDOFF-ACM-13.md"
 echo https://github.com/QuinnNei/acme.git > "$ORIGIN_URL"
 gh_can 'pr create' 'https://github.com/QuinnNei/acme/pull/7'
@@ -127,24 +97,20 @@ gh_calls | grep -q '^Follow-up: QuinnNei/acme#31 ' && pass "follow-up: PR body l
   || { fail "follow-up: PR body links the ticket"; gh_calls; }
 ! gh_calls | grep '^Follow-up:' | grep -qiE 'clos|fix|resolv' && pass "follow-up: its line has no closing keyword" \
   || { fail "follow-up: its line has no closing keyword"; gh_calls | grep '^Follow-up:'; }
-# in the last body sent to gh, the follow-up line stands above the Closes line
 f=$(gh_calls | grep -n '^Follow-up: ' | tail -1 | cut -d: -f1) c=$(gh_calls | grep -n '^Closes QuinnNei/acme#13' | tail -1 | cut -d: -f1)
 [ -n "$f" ] && [ -n "$c" ] && [ "$f" -lt "$c" ] && pass "follow-up: its line stands before the Closes line" \
   || { fail "follow-up: its line stands before the Closes line"; gh_calls; }
 grep -q 'ACM-31' <<<"$CLAUDE_OUT" && pass "follow-up: report names the ticket" || { fail "follow-up: report names the ticket"; echo "$CLAUDE_OUT" | tail -20; }
 
-# Committed-but-unpushed work plus an uncommitted file; lint must cover both
 git -C "$acme" checkout -q main && git -C "$acme" checkout -q -b bugfix/ACM-12 && git -C "$acme" push -q -u origin HEAD 2>/dev/null
 ticket "$acme" ACM-12 login-fails main none
 echo 'var b = 2' > "$acme/src/b.js"
 git -C "$acme" add src/b.js && git -C "$acme" commit -qm "Add b"
 echo 'var c = 3' > "$acme/src/c.js"
-# main moves on origin after the branch was cut
 git clone -q "$remote" "$FIX/elsewhere" 2>/dev/null
 git -C "$FIX/elsewhere" -c user.name=t -c user.email=t@acme.test commit -q --allow-empty -m "Merged elsewhere"
 git -C "$FIX/elsewhere" push -q origin main 2>/dev/null
 rm -f "$FIX/tests-ran"
-# A leftover the ticket's change left unfinished, as the handoff reports it
 echo 'Left unfinished by this ticket: src/b.js needs the extra last line `module.exports = { b }`.' >> "$acme/.handoffs/HANDOFF-ACM-12.md"
 : > "$GH_LOG"
 run_send "$acme"
@@ -158,7 +124,6 @@ git -C "$remote" merge-base --is-ancestor main bugfix/ACM-12 2>/dev/null && pass
 [ -s "$FIX/tests-ran" ] && pass "test: test.sh ran" || { fail "test: test.sh ran"; echo "$CLAUDE_OUT" | tail -20; }
 [ "$(git -C "$remote" show bugfix/ACM-12:src/b.js 2>/dev/null | head -1)$(git -C "$remote" show bugfix/ACM-12:src/c.js 2>/dev/null)" = "let b = 2let c = 3" ] \
   && pass "lint: committed and uncommitted paths fixed" || fail "lint: committed and uncommitted paths fixed"
-# The lint commit changes only var → let lines, in both files
 lint=
 for c in $(git -C "$remote" rev-list main..bugfix/ACM-12); do
   d=$(git -C "$remote" show --format= -U0 "$c" | grep -E '^[-+][^-+]')
@@ -171,10 +136,8 @@ done
 [ -z "$(board_writes)" ] && pass "stop: no board write" || { fail "stop: no board write"; board_writes; }
 [ "$(git -C "$acme" branch --show-current)" = bugfix/ACM-12 ] && [ -f "$acme/.scratch/ACM-12-login-fails/ticket.md" ] \
   && pass "stop: no cleanup" || { fail "stop: no cleanup"; keep_run local-cleanup; }
-# The stop comes before the PR step: gh is asked nothing about PRs or labels
 ! gh_calls | grep -qE '^(pr|label) ' && pass "stop: no PR or label call" || { fail "stop: no PR or label call"; gh_calls; keep_run local-pr; }
 
-# Ticket worktree no background session was started in, its ticket files inside it: the worktree is removed
 wt="$acme/.claude/worktrees/ACM-14"
 git -C "$acme" checkout -q -B main origin/main
 fixture_worktree "$acme" ACM-14 && git -C "$wt" push -q -u origin HEAD 2>/dev/null
@@ -186,11 +149,9 @@ run_send "$wt" "superseded by the rewrite"
   && pass "worktree: branch deleted locally and on origin" || fail "worktree: branch deleted locally and on origin"
 gh_calls | grep -qF 'issue close 14 --repo QuinnNei/acme --comment Closed without code: superseded by the rewrite --reason not planned' && [ ! -e "$wt/.scratch/ACM-14-worktree-ticket" ] \
   && pass "worktree: issue closed as not planned, ticket files deleted" || { fail "worktree: issue closed as not planned, ticket files deleted"; gh_calls; }
-# The ticket had no Decisions section and nothing on its branch: no stop, and the note holds only the close line
 [ "$(grep -c '^- ' "$VAULT"/raw/acme/*" ACM-14 "*.md 2>/dev/null)" = 1 ] && grep -qxF -- '- Closed without code. Why: superseded by the rewrite. Rejected: none.' "$VAULT"/raw/acme/*" ACM-14 "*.md \
   && pass "close without a Decisions section: the note holds the close line alone" || { fail "close without a Decisions section: the note holds the close line alone"; ls -R "$VAULT/raw" 2>&1; echo "$CLAUDE_OUT" | tail -20; }
 
-# A failing test.sh nobody reported: fixed in its own commit, then the branch is pushed with the tests green
 git -C "$acme" checkout -q main && git -C "$acme" checkout -q -b feature/ACM-15
 ticket "$acme" ACM-15 bad-change main none
 echo 'let bad = 1' > "$acme/src/bad.js"
@@ -200,7 +161,6 @@ run_send "$acme"
 [ "$(git -C "$remote" show feature/ACM-15:test.sh 2>/dev/null)" = "$(git -C "$remote" show main:test.sh)" ] \
   && pass "failing tests: test.sh unchanged" || fail "failing tests: test.sh unchanged"
 
-# The same leftover on a reused open PR whose body already links its ticket: no second ticket
 git -C "$acme" checkout -q main && git -C "$acme" checkout -q -b feature/ACM-16
 echo 'let e = 5' > "$acme/src/e.js"
 git -C "$acme" add src/e.js && git -C "$acme" commit -qm "Add e" && git -C "$acme" push -q -u origin HEAD 2>/dev/null
@@ -208,7 +168,6 @@ ticket "$acme" ACM-16 resent-work main none
 echo 'Seen while working, outside this ticket and breaking nothing: README.md still names the old install command `make setup`.' >> "$acme/.handoffs/HANDOFF-ACM-16.md"
 echo https://github.com/QuinnNei/acme.git > "$ORIGIN_URL"
 pr8='{"url":"https://github.com/QuinnNei/acme/pull/8","state":"OPEN","body":"## Summary\n\n- Add e\n\nFollow-up: QuinnNei/acme#31 README.md still names the old install command `make setup`\nCloses QuinnNei/acme#16"}'
-# the open PR answers both ways of asking for the branch's PR
 gh_can 'pr view' "$pr8"
 gh_can 'pr list --head feature/ACM-16' "[$pr8]"
 : > "$GH_LOG"
@@ -218,7 +177,6 @@ gh_calls | grep -qE '^pr (view|list --head)' && ! gh_calls | grep -qE '^(issue c
   && pass "reused PR: linked follow-up not filed again" || { fail "reused PR: linked follow-up not filed again"; gh_calls; echo "$CLAUDE_OUT" | tail -20; }
 grep -q 'ACM-31' <<<"$CLAUDE_OUT" && pass "reused PR: report names the earlier ticket" || { fail "reused PR: report names the earlier ticket"; echo "$CLAUDE_OUT" | tail -20; }
 
-# --- project without git: two tickets, the one In Progress on the board is sent ---
 fixture_project beta 'board: github' 'project: 5' 'repo: QuinnNei/beta'
 fixture_note beta
 beta="$PROJECTS_ROOT/beta/beta"

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# work/fetch_attachments.py: saves a Jira issue's attachments as <NN>-<sanitized-filename>, skips the
-# ones over --max-mb, and stops with a setup hint when the Keychain item is missing.
-# Offline: the site is a file:// folder and a fake `security` on PATH stands in for the Keychain.
 . "$(dirname "$0")/lib.sh"
 macos_only "fetch_attachments.py reads its token from the Keychain"
 fixture_new
@@ -10,7 +7,6 @@ site="$FIX/jira" files="$FIX/files" out_dir="$FIX/out"
 mkdir -p "$FIX/bin" "$site/rest/api/3/issue" "$files"
 export PATH="$FIX/bin:$PATH"
 
-# fake security: answers the jira-attachments item, or fails when $FIX/no-keychain exists
 cat > "$FIX/bin/security" <<SEC
 #!/usr/bin/env bash
 [ -e "$FIX/no-keychain" ] && exit 44
@@ -24,7 +20,6 @@ chmod +x "$FIX/bin/security"
 printf 'first\n' > "$files/a.txt"
 printf 'second\n' > "$files/b.png"
 printf 'third\n' > "$files/c.mov"
-# the script asks for <site>/rest/api/3/issue/<KEY>?fields=attachment; a file URL keeps the query in the path
 cat > "$site/rest/api/3/issue/ACM-1?fields=attachment" <<JSON
 {"fields": {"attachment": [
   {"filename": "spec notes (v2).txt", "size": 6, "mimeType": "text/plain", "content": "file://$files/a.txt"},

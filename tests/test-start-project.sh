@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# start-project: runnable.sh says whether a folder has something to run; start.py starts the run file's
-# entries detached, keeps a port another folder holds by moving the entry, and waits for the ports.
 . "$(dirname "$0")/lib.sh"
 macos_only "start.py finds listeners with lsof"
 fixture_new
@@ -8,7 +6,6 @@ runnable="$REPO_DIR/skills/start-project/runnable.sh"
 start="$REPO_DIR/skills/start-project/start.py"
 export TMPDIR="$FIX/tmp" START_PROJECT_WAIT=10
 mkdir -p "$TMPDIR"
-# stop every listener the test started: each one runs from inside the fixture
 cleanup() {
   for pid in $(lsof -nP -iTCP -sTCP:LISTEN -t 2>/dev/null | sort -u); do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
@@ -23,7 +20,6 @@ port_cwd() {
   local pid; pid=$(lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -1)
   [ -n "$pid" ] && lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p'
 }
-# run_file <dir> <entry json>...: <dir>/.claude/launch.json with the entries
 run_file() {
   local dir=$1; shift
   mkdir -p "$dir/.claude"
@@ -32,16 +28,13 @@ run_file() {
     for e in "$@"; do printf '%s    %s' "$sep" "$e"; sep=$',\n'; done
     printf '\n  ]\n}\n'; } > "$dir/.claude/launch.json"
 }
-# server entry: python's http.server on <port>, the port also in the arguments
 server() { echo "{ \"name\": \"$1\", \"runtimeExecutable\": \"python3\", \"runtimeArgs\": [\"-m\", \"http.server\", \"$2\", \"--bind\", \"127.0.0.1\"], \"port\": $2 }"; }
-# a detached server listening on <port> from <dir>; returns once it listens
 serve() {
   (cd "$1" && exec nohup python3 -m http.server "$2" --bind 127.0.0.1 >/dev/null 2>&1) >/dev/null 2>&1 &
   disown
   for _ in $(seq 50); do [ -n "$(port_cwd "$2")" ] && break; sleep 0.1; done
 }
 
-# --- runnable.sh ---
 p="$FIX/r-launch"; run_file "$p" "$(server web 1)"
 out=$(bash "$runnable" "$p"); rc=$?
 [ $rc -eq 0 ] && pass "run file with entries: exit 0" || fail "run file with entries: exit 0, got $rc"
@@ -80,7 +73,6 @@ out=$(bash "$runnable" "$FIX/missing"); rc=$?
 [ $rc -eq 2 ] && pass "missing folder: exit 2" || fail "missing folder: exit 2, got $rc"
 expect "missing folder: named" "$out" "error: folder $FIX/missing not found"
 
-# --- start.py ---
 p="$FIX/acme"; a=$(free_port); b=$(free_port); [ "$b" != "$a" ] || b=$(free_port)
 run_file "$p" "$(server web "$a")" "$(server api "$b")" '{ "name": "worker", "runtimeExecutable": "sleep", "runtimeArgs": ["300"] }'
 
@@ -106,11 +98,9 @@ expect "again: running entry without a port named" "$out" "running: worker pid $
 expect "again: url" "$out" "url: http://localhost:$a"
 kill "$worker" 2>/dev/null
 
-# A port held from another folder, or from a ticket worktree inside the project, moves
 for case in other worktree; do
   p="$FIX/move-$case"; port=$(free_port)
   if [ $case = other ]; then holder="$FIX/elsewhere-$case"; else holder="$p/.claude/worktrees/ACM-1"; fi
-  # the same number in a field of its own and in another entry stays
   mkdir -p "$holder"
   run_file "$p" "$(server web "$port" | sed "s/ }\$/, \"timeout\": $port }/")" "$(server api "$(free_port)" | sed "s/ }\$/, \"timeout\": $port }/")"
   cp "$p/.claude/launch.json" "$FIX/before.json"
@@ -126,7 +116,6 @@ for case in other worktree; do
     && pass "$case: only the entry's port and arguments changed" || { fail "$case: only the entry's port and arguments changed"; diff <(echo "$want") "$p/.claude/launch.json"; }
 done
 
-# A server that never listens: no answer, its log's tail, no url
 p="$FIX/broken"; port=$(free_port)
 run_file "$p" "{ \"name\": \"web\", \"runtimeExecutable\": \"python3\", \"runtimeArgs\": [\"-c\", \"print('boom')\"], \"port\": $port }"
 out=$(START_PROJECT_WAIT=1 python3 -I "$start" up "$p"); rc=$?
@@ -139,7 +128,6 @@ p="$FIX/nocmd"; run_file "$p" '{ "name": "web", "runtimeExecutable": "no-such-co
 out=$(START_PROJECT_WAIT=0 python3 -I "$start" up "$p"); rc=$?
 [ $rc -eq 1 ] && grep -q "^error: web: cannot run 'no-such-command-xyz'" <<<"$out" && pass "missing command: error" || { fail "missing command: error"; echo "$out"; }
 
-# A container entry whose port another program holds is reported, not started or moved (no docker here)
 p="$FIX/containers"; port=$(free_port); mkdir -p "$FIX/elsewhere-docker"
 run_file "$p" "{ \"name\": \"containers\", \"runtimeExecutable\": \"docker\", \"runtimeArgs\": [\"compose\", \"up\"], \"port\": $port }"
 serve "$FIX/elsewhere-docker" "$port"
@@ -148,7 +136,6 @@ grep -q "^taken: containers port $port: .*http.server" <<<"$out" && pass "contai
 ! grep -q '^\(started\|moved\|no answer\):' <<<"$out" && pass "container port taken: nothing started, moved or awaited" || { fail "container port taken: nothing started, moved or awaited"; echo "$out"; }
 grep -q "\"port\": $port" "$p/.claude/launch.json" && pass "container port taken: run file unchanged" || fail "container port taken: run file unchanged"
 
-# A stand-in docker: `compose ... ps --format json` prints $DOCKER_PS, every call is logged
 mkdir -p "$FIX/dockerbin"
 cat > "$FIX/dockerbin/docker" <<'SH'
 #!/usr/bin/env bash
@@ -171,7 +158,6 @@ out=$(PATH="$FIX/dockerbin:$PATH" python3 -I "$start" up "$p"); rc=$?
 grep -q "^taken: containers port $port: " <<<"$out" && pass "another project's container port: taken" || { fail "another project's container port: taken"; echo "$out"; }
 ! grep -q '^url:' <<<"$out" && pass "another project's container port: no url" || fail "another project's container port: no url"
 
-# wait alone: for a server started some other way (an App session's preview_start)
 p="$FIX/app"; port=$(free_port); run_file "$p" "$(server web "$port")"
 serve "$p" "$port"
 out=$(python3 -I "$start" wait "$p"); rc=$?
