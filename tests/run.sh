@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-case ${1:-} in -h|--help) echo "usage: run.sh [--live]   the script tests; with --live also the claude -p tests (live-*.sh), which cost tokens"; exit 0 ;; esac
+case ${1:-} in -h|--help) echo "usage: run.sh [--live]   the shared-copies check, the comment ratchet and the script tests; with --live also the claude -p tests (live-*.sh), which cost tokens"; exit 0 ;; esac
 cd "$(dirname "$0")" || exit 1
 rc=0
-tests=(shared-copies.sh test-*.sh)
+tests=(shared-copies.sh comment-ratchet.sh test-*.sh)
 [ "${1:-}" = --live ] && tests+=(live-*.sh)
 for t in "${tests[@]}"; do
   [ -f "$t" ] || continue
