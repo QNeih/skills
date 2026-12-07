@@ -95,7 +95,7 @@ class Project:
             die(f"{self.file} is not valid JSON: {e}")
         if not self.entries:
             die(f"no entries in {self.file}")
-        self.taken = None  # ports of container entries another program holds
+        self.taken = None
 
     def name(self, i):
         return self.entries[i].get("name", f"entry {i + 1}")
@@ -127,7 +127,6 @@ class Project:
         return ports
 
     def ours(self, entry, held):
-        # Docker publishes container ports from its own process, so ask compose instead of the cwd
         if self.is_docker(entry):
             return bool(held) and entry["port"] in self.published(entry)
         return any(self.inside(l.cwd) for l in held)
@@ -142,7 +141,6 @@ class Project:
             if tail and not cmd.endswith(" " + tail):
                 continue
             head = cmd[: len(cmd) - len(tail)].split() if tail else cmd.split()[-1:]
-            # python3 shows as .../Python, npm as `node .../npm`
             if not any(os.path.basename(t).lower().startswith(exe) or exe.startswith(os.path.basename(t).lower())
                        for t in head):
                 continue
@@ -161,7 +159,6 @@ class Project:
         new = old + 1
         while new in used or listeners(new):
             new += 1
-        # only this entry's port value and its arguments, and only the number, so /send can restore the edit
         a, b = entry_spans(self.text)[i]
         entry = self.text[a:b]
         entry = re.sub(rf'("port"\s*:\s*){old}(?![\d.])', rf"\g<1>{new}", entry, count=1)
@@ -209,7 +206,6 @@ class Project:
         cmd = [entry.get("runtimeExecutable", "")] + list(entry.get("runtimeArgs") or [])
         try:
             with open(log, "w") as out:
-                # a session of its own: the server outlives this script and the shell that ran it
                 p = subprocess.Popen(cmd, cwd=self.folder(entry), stdin=subprocess.DEVNULL, stdout=out,
                                      stderr=subprocess.STDOUT, start_new_session=True)
         except OSError as e:
@@ -219,7 +215,7 @@ class Project:
         return True
 
     def wait(self):
-        if self.taken is None:  # wait alone: `ports` ran in an earlier call
+        if self.taken is None:
             self.taken = {e["port"] for e in self.entries if e.get("port") and self.is_docker(e)
                           and (held := listeners(e["port"])) and not self.ours(e, held)}
         limit = int(os.environ.get("START_PROJECT_WAIT", "60"))

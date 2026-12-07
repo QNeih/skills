@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Project note lookup for /wiki: the note in <vault>/wiki/projects whose name matches NAME,
-# ignoring case, spaces and hyphens. Prints `key: value` lines; always exits 0 so callers read the reason.
-#   vault-lookup.sh --note NAME   project: <note name>, note: <path>  |  project: none, reason: …
-# Env: VAULT (Obsidian vault).
+print_help() {
+  cat <<'HELP'
+Project note lookup for /wiki: the note in <vault>/wiki/projects whose name matches NAME,
+ignoring case, spaces and hyphens. Prints `key: value` lines; always exits 0 so callers read the reason.
+  vault-lookup.sh --note NAME   project: <note name>, note: <path>  |  project: none, reason: …
+Env: VAULT (Obsidian vault).
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -u
 
-# NFC, lowercase, spaces and hyphens removed
 norm() { perl -CSA -MUnicode::Normalize -le '$_ = lc NFC shift; s/[ -]//g; print' "$1"; }
 
 none() { echo "project: none"; echo "reason: $1"; exit 0; }

@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Says whether a project folder has something to run.
-#   runnable.sh <dir>   exit 0: something to run, 1: nothing, 2: error (missing folder, unreadable run file)
-# Prints the run file when it has entries, else one line per source to suggest entries from:
-#   run file: .claude/launch.json (<n> entries)
-#   suggest from: <path>            a compose file
-#   suggest from: <path> (<script>) a package.json with a dev or start script
-#   nothing to run
-# Compose files and package.json count in <dir> and its direct subfolders.
+print_help() {
+  cat <<'HELP'
+Says whether a project folder has something to run.
+  runnable.sh <dir>   exit 0: something to run, 1: nothing, 2: error (missing folder, unreadable run file)
+Prints the run file when it has entries, else one line per source to suggest entries from:
+  run file: .claude/launch.json (<n> entries)
+  suggest from: <path>            a compose file
+  suggest from: <path> (<script>) a package.json with a dev or start script
+  nothing to run
+Compose files and package.json count in <dir> and its direct subfolders.
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -u
 [ -n "${1:-}" ] || { echo "error: no folder given"; exit 2; }
 dir=$(cd "$1" 2>/dev/null && pwd -P) || { echo "error: folder $1 not found"; exit 2; }

@@ -4,7 +4,9 @@
 Usage: fetch_attachments.py --site <url> --cloud-id <id> <KEY> <dir> [--max-mb 20]
 
 The API token is read from the macOS Keychain item `jira-attachments`
-(account = Jira login email) and never printed.
+(account = Jira login email) and never printed. A classic token works on the site URL, a scoped
+token only through the API gateway, so both are tried. Jira answers 404, not 401, to a token it
+rejects.
 """
 import argparse
 import base64
@@ -38,7 +40,6 @@ def get(url: str, auth: str) -> bytes:
 
 
 def fetch_issue(bases: list[str], key: str, auth: str, email: str) -> dict:
-    # Jira answers 404, not 401, when it rejects the credentials.
     codes = []
     for base in bases:
         try:
@@ -49,7 +50,7 @@ def fetch_issue(bases: list[str], key: str, auth: str, email: str) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--site", required=True)
     parser.add_argument("--cloud-id", required=True)
     parser.add_argument("key")
@@ -59,7 +60,6 @@ def main() -> None:
 
     email, token = keychain_credentials()
     auth = base64.b64encode(f"{email}:{token}".encode()).decode()
-    # Classic API tokens work on the site URL, scoped tokens only through the API gateway.
     bases = [args.site.rstrip("/"), f"https://api.atlassian.com/ex/jira/{args.cloud_id}"]
     issue = fetch_issue(bases, args.key, auth, email)
     attachments = issue["fields"]["attachment"]
