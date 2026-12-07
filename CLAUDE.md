@@ -17,8 +17,13 @@ Rules for changing this repo. Terms: `GLOSSARY.md`.
 
 A change that adds or removes a skill, or changes a skill's flow (its routes, its stops for Quinn, the skills it hands off to), updates, in the same change, the full flow diagram in `docs/workflow.md` and the skills table in `README.md`; the README's core-loop diagram too when the change touches `/work`, `/build` or `/send`.
 
+## Code
+
+- Code carries no comments. Each thing a comment used to hold has one home: a script's usage in its `--help` output, a why in an ADR under `docs/adr/`, a hack as a ticket on the board. Unclear code gets a better name or a well-named function.
+- `bash tests/run.sh` runs the comment ratchet (`skills/delete-comment/comment-ratchet.sh`): it fails when a file holds more comment lines than its line in `.comment-baseline` allows. After deleting comments, run `bash skills/delete-comment/comment-ratchet.sh update`, which lowers the baseline.
+
 ## Tests
 
-- A new script a skill runs gets a script test in `tests/test-*.sh`. `bash tests/run.sh` passes before a commit.
+- A new script a skill runs gets a script test in `tests/test-*.sh`. `bash tests/lib.sh` prints the fixture builders and stand-ins a test can use. `bash tests/run.sh` passes before a commit.
 - A change to the steps of a skill that has a live test (`tests/live-<skill>*.sh`) runs that file with `bash` before the commit, whatever the token cost. Run only that file, and report its result.
 - A new skill is tested through `skill-creator`'s eval loop; write a live test for it only when Quinn asks.

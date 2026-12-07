@@ -72,6 +72,21 @@ flowchart TD
     decision -. "read by the daily wiki task" .-> wikitasks
     decision --> cleanup["Stop the ticket's dev servers;<br/>delete branch, worktree,<br/>.scratch and .handoffs"]
 
+    delcomment(["/delete-comment"]):::cmd --> ratchet{"Comment ratchet<br/>installed?"}
+    ratchet -- "no: copy the script, write the baseline,<br/>wire it into the repo's checks" --> sortcomments
+    ratchet -- "yes" --> sortcomments["Sort every comment<br/>into one kind"]
+    sortcomments -- "usage" --> tohelp["Into the script's --help"]
+    sortcomments -- "decision record" --> toadr["Into the decision log,<br/>else docs/adr"]
+    sortcomments -- "excuse" --> excuseboard{"Board?"}
+    excuseboard -- "GitHub or Jira" --> excuseticket["One ticket per fix"]
+    excuseboard -- "other or none" --> excuselist["Tickets listed<br/>in the report"]
+    sortcomments -- "stale, tautology" --> deleted["Deleted"]
+    tohelp --> lockin["Checks pass, baseline lowered,<br/>commit by concern"]
+    toadr --> lockin
+    excuseticket --> lockin
+    excuselist --> lockin
+    deleted --> lockin
+
     apply(["/apply"]):::cmd --> posting["Pick the sheet row,<br/>read the posting"] --> fit{"Core needs<br/>in my facts?"}
     fit -- "no" --> skip{"Mark Skipped?"}:::gate
     fit -- "yes" --> tailor["Tailor the CV, write the letter,<br/>build the PDFs"] --> reviewer["Reviewer checks both against<br/>facts, tailoring rules, posting"]

@@ -1,28 +1,34 @@
 #!/usr/bin/env bash
-# Board operations on the project's GitHub board: every gh call the skills make on a ticket.
-# Run from inside the project (project.sh, next to this script, names the code repo, the Project's
-# owner and number, and the key). A ticket is an issue in the code repo; <n> is its issue number.
-# Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; output is always <n>.
-#   tickets.sh list                      unblocked To do tickets, urgent first, then lowest number;
-#                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
-#   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
-#                                        newest first; same line format as list
-#   tickets.sh show <n>                  one JSON object: number, title, body, state, status,
-#                                        labels (names), comments ({author, body}),
-#                                        blockers ({ref: owner/name#n, state})
-#   tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens), or any
-#                                        other option of the Project's Status field (any case);
-#                                        prints `<n>: <Status>`
-#   tickets.sh create --title T [--body B] [--label a,b] [--blocked-by n,owner/name#n]
-#                                        creates the issue, adds it to the Project, prints <n>
-#   tickets.sh block <n> <n|owner/name#n>
-#                                        marks ticket <n> as blocked by the other ticket; prints `<n>: blocked by <ref>`
-#   tickets.sh edit <n> [--title T] [--body B]
-#                                        replaces the title, the body or both (one is required);
-#                                        prints `<n>: edited`
-#   tickets.sh close <n> --comment TEXT [--not-planned]
-#                                        closes with the comment; --not-planned for a ticket with no code
-# Item lists pass an explicit limit of 200 (gh's default is 30). Blocked-by goes through GraphQL.
+print_help() {
+  cat <<'HELP'
+Board operations on the project's GitHub board: every gh call the skills make on a ticket.
+Run from inside the project (project.sh, next to this script, names the code repo, the Project's
+owner and number, and the key). A ticket is an issue in the code repo; <n> is its issue number.
+Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; output is always <n>.
+  tickets.sh list                      unblocked To do tickets, urgent first, then lowest number;
+                                       one per line: <n> TAB <labels, comma-joined> TAB <title>
+  tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
+                                       newest first; same line format as list
+  tickets.sh show <n>                  one JSON object: number, title, body, state, status,
+                                       labels (names), comments ({author, body}),
+                                       blockers ({ref: owner/name#n, state})
+  tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens), or any
+                                       other option of the Project's Status field (any case);
+                                       prints `<n>: <Status>`
+  tickets.sh create --title T [--body B] [--label a,b] [--blocked-by n,owner/name#n]
+                                       creates the issue, adds it to the Project, prints <n>
+  tickets.sh block <n> <n|owner/name#n>
+                                       marks ticket <n> as blocked by the other ticket; prints `<n>: blocked by <ref>`
+  tickets.sh edit <n> [--title T] [--body B]
+                                       replaces the title, the body or both (one is required);
+                                       prints `<n>: edited`
+  tickets.sh close <n> --comment TEXT [--not-planned]
+                                       closes with the comment; --not-planned for a ticket with no code
+The Project's first 200 items are read. A ticket missing from a full list fails with that
+cause, never as "not on the Project".
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 die() { echo "tickets.sh: $*" >&2; exit 1; }
@@ -35,8 +41,7 @@ REPO=$(field repo); OWNER=$(field owner); NUM=$(field number); KEY=$(field key)
 [ -n "$REPO" ] && [ -n "$OWNER" ] && [ -n "$NUM" ] ||
   die "$(field dir)/.claude/project.md needs project (the Project's number), and repo when the checkout has no origin"
 
-# num <ticket>: the issue number of <n>, #<n> or <KEY>-<n>; any other key fails
-num() {
+issue_number() {
   local t=${1#\#}
   case $t in
     '') die "missing ticket number" ;;
@@ -51,8 +56,6 @@ num() {
 
 items() { gh project item-list "$NUM" --owner "$OWNER" -L 200 --format json; }
 
-# item_of <n>: the Project item of ticket <n> as JSON, or empty when it is not on the Project.
-# A full list (200 items) without the ticket may just have cut it off: fail instead of guessing.
 item_of() {
   local all; all=$(items)
   jq -c --argjson n "$1" '[.items[] | select(.content.number == $n)][0] // empty' <<<"$all" | {
@@ -64,24 +67,21 @@ item_of() {
   }
 }
 
-# issue_id <owner/name> <n>: node id
-issue_id() { gh issue view "$2" --repo "$1" --json id | jq -r .id; }
+issue_node_id() { gh issue view "$2" --repo "$1" --json id | jq -r .id; }
 
-# blockers <n>: JSON array of {ref, state}
 blockers() {
   gh api graphql -F owner="${REPO%%/*}" -F name="${REPO#*/}" -F number="$1" -f query='
 query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){blockedBy(first:50){nodes{number state repository{nameWithOwner}}}}}}' |
     jq -c '[.data.repository.issue.blockedBy.nodes[] | {ref: "\(.repository.nameWithOwner)#\(.number)", state}]'
 }
 
-# block <n> <ref>: ref is a ticket of this board or owner/name#n
 block() {
   local b=$2 brepo bn
   case $b in
     */*#*) brepo=${b%#*}; bn=${b##*#} ;;
-    *) brepo=$REPO; bn=$(num "$b") ;;
+    *) brepo=$REPO; bn=$(issue_number "$b") ;;
   esac
-  gh api graphql -F issueId="$(issue_id "$REPO" "$1")" -F blockingIssueId="$(issue_id "$brepo" "$bn")" -f query='
+  gh api graphql -F issueId="$(issue_node_id "$REPO" "$1")" -F blockingIssueId="$(issue_node_id "$brepo" "$bn")" -f query='
 mutation($issueId:ID!,$blockingIssueId:ID!){addBlockedBy(input:{issueId:$issueId,blockingIssueId:$blockingIssueId}){clientMutationId}}' >/dev/null
 }
 
@@ -99,18 +99,13 @@ case $cmd in
     done || true
     ;;
   recent)
-    # open and closed issues, never pull requests
     count=${1:-5}
     case $count in ''|*[!0-9]*|0) die "recent: the count must be a positive number" ;; esac
-    # captured first, so a gh failure stops here with gh's own error instead of an empty list
     issues=$(gh issue list --repo "$REPO" --state all -L "$count" --json number,title,labels)
     jq -r '.[] | "\(.number)\t\([.labels[].name] | join(","))\t\(.title)"' <<<"$issues"
     ;;
   show)
-    n=$(num "${1:?ticket number}")
-    # No issue of that number: gh answers a pull request number with the PR's data (its url has
-    # /pull/), and a missing number with "Could not resolve to an issue". Any other failure (login,
-    # network, rate limit) passes gh's own error through.
+    n=$(issue_number "${1:?ticket number}")
     noissue="$n is not an issue of $REPO (a pull request, or it does not exist)"
     errf=$(mktemp)
     if ! issue=$(gh issue view "$n" --repo "$REPO" --json number,title,body,labels,comments,state,url 2>"$errf"); then
@@ -130,7 +125,7 @@ case $cmd in
        blockers: $blockers}' <<<"$issue"
     ;;
   status)
-    n=$(num "${1:?ticket number}"); want=${2:?status}
+    n=$(issue_number "${1:?ticket number}"); want=${2:?status}
     case $(tr '[:upper:] _' '[:lower:]--' <<<"$want") in
       todo|to-do) name=Todo ;;
       in-progress) name="In Progress" ;;
@@ -143,7 +138,6 @@ case $cmd in
     project=$(gh project view "$NUM" --owner "$OWNER" --format json | jq -r .id)
     fields=$(gh project field-list "$NUM" --owner "$OWNER" -L 200 --format json)
     fid=$(jq -r '.fields[] | select(.name == "Status") | .id' <<<"$fields")
-    # the option of that name, any case; its own spelling is what gets printed
     opt=$(jq -c --arg o "$name" 'first(.fields[] | select(.name == "Status") | .options[] | select((.name | ascii_downcase) == ($o | ascii_downcase)))' <<<"$fields")
     oid=$(jq -r '.id // empty' <<<"${opt:-null}"); [ -z "$oid" ] || name=$(jq -r .name <<<"$opt")
     [ -n "$fid" ] && [ -n "$oid" ] || die "Project has no Status option $name"
@@ -167,8 +161,6 @@ case $cmd in
     for l in ${ls[@]+"${ls[@]}"}; do args+=(--label "$l"); done
     url=$(gh issue create "${args[@]}")
     n=${url##*/}
-    # the issue exists from here on: a later failure names it, so the caller does not create it again
-    # the Project may add the issue itself; that error means it is already on the Project
     if ! add_err=$(gh project item-add "$NUM" --owner "$OWNER" --url "$url" 2>&1 >/dev/null); then
       case $add_err in
         *"already exists in this project"*) ;;
@@ -184,12 +176,12 @@ case $cmd in
     echo "$n"
     ;;
   block)
-    n=$(num "${1:?ticket number}")
+    n=$(issue_number "${1:?ticket number}")
     block "$n" "${2:?blocking ticket}"
     echo "$n: blocked by $2"
     ;;
   edit)
-    n=$(num "${1:?ticket number}"); shift
+    n=$(issue_number "${1:?ticket number}"); shift
     args=()
     while [ $# -gt 0 ]; do
       case $1 in
@@ -203,7 +195,7 @@ case $cmd in
     echo "$n: edited"
     ;;
   close)
-    n=$(num "${1:?ticket number}"); shift
+    n=$(issue_number "${1:?ticket number}"); shift
     comment=; reason=
     while [ $# -gt 0 ]; do
       case $1 in

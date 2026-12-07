@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
-# Creates a project's wiki inside the brain.
-#   wiki.sh VAULT PROJECT [REMOTE]
-# Prints "created: DIR", "cloned: DIR" or "exists: DIR".
+print_help() {
+  cat <<'HELP'
+Creates a project's wiki inside the brain.
+  wiki.sh VAULT PROJECT [REMOTE]
+Prints "created: DIR", "cloned: DIR" or "exists: DIR".
+A REMOTE that holds commits is cloned, an empty one starts from the template, and an unreachable
+one stops with git's message.
+The wiki is its own repo: the brain's .gitignore gets a line that leaves every wiki folder out.
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -eu
 vault=${1:?usage: wiki.sh VAULT PROJECT [REMOTE]}
 project=${2:?usage: wiki.sh VAULT PROJECT [REMOTE]}
@@ -10,7 +18,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 dir="$vault/wiki/projects/$project"
 ignore='wiki/projects/*/'
 
-# The wiki is its own repo, so the brain leaves it out of its commits
 touch "$vault/.gitignore"
 if ! grep -qxF "$ignore" "$vault/.gitignore"; then
   [ -z "$(tail -c1 "$vault/.gitignore")" ] || echo >> "$vault/.gitignore"
@@ -20,7 +27,6 @@ fi
 if [ -e "$dir" ]; then echo "exists: $dir"; exit 0; fi
 
 if [ -n "$remote" ]; then
-  # A failing ls-remote (auth, network, wrong URL) stops the script via set -e.
   heads=$(git ls-remote "$remote")
   if [ -n "$heads" ]; then
     git clone -q "$remote" "$dir"

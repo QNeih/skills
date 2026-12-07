@@ -1,51 +1,52 @@
 #!/usr/bin/env bash
-# The one owner of a ticket's files: finds which ticket a session is on, reads and writes the
-# ticket header of `ticket.md`, and removes the ticket files. Prints `key: value` lines; a line
-# with no value is not printed. Never calls a board.
-#   ticket-files.sh find [<id>]                 the ticket of the current folder, or of <id>
-#   ticket-files.sh read <ticket.md>            the ticket header of a file
-#   ticket-files.sh write --id <id> --slug <slug> --title <title> --ref <ref> --board <board>
-#                         [--branch <branch>] [--base <base>] [--root <folder>]
-#   ticket-files.sh remove <id> [--root <folder>]
-# Ticket files: `<root>/.scratch/<id>-<slug>/ticket.md` and `<root>/.handoffs/HANDOFF-<id>.md`.
-# Ticket header: the title line `# <id>: <title>`, then the lines `ref:`, `branch:`, `base:` and
-# `board:` above the first `## ` heading. `branch:` is `none` without git; no `base:` line
-# without git.
-# find: roots searched in order are the worktree the session works in, then the main checkout
-# (without git: the folder). Rules, first that hits:
-#   1. an <id> argument: the folder `.scratch/<id>-*`
-#   2. the `ticket.md` whose `branch:` is the current branch
-#   3. the id in the branch name (`[A-Z][A-Z0-9]+-[0-9]+` anywhere, such as in `worktree-SKL-12`,
-#      else trailing `/<digits>`) and its folder `.scratch/<id>-*`
-#   4. without git: the one `ticket.md` with `branch: none` or no `branch:` line
-# Lines: id, title, ref, branch, base, board (the header), root (the folder holding `.scratch`),
-# folder, ticket (the `ticket.md`), handoff (when the file exists). An id with no folder prints
-# the id alone. No ticket: `id: none` plus `reason:`. Several candidates (rule 4): one
-# `candidate: <id>` line each and exit 3.
-# read: id, title, ref, branch, base, board.
-# write: creates the folder and a `ticket.md` holding only the header (an existing folder
-# `.scratch/<id>-*` is reused, and an existing `ticket.md` keeps everything below its header);
-# prints root, folder and ticket. <root> defaults to the worktree (without git: the folder).
-# remove: deletes the `.scratch/<id>-*` folders and `.handoffs/HANDOFF-<id>.md` under <root>
-# (default: the first root that holds any), plus a `.scratch` or `.handoffs` folder left empty;
-# prints `removed: <path>` per path, or `removed: none`.
-# Exit: 0; 1 with `error: <cause>`; 3 for candidates.
+print_help() {
+  cat <<'HELP'
+The one owner of a ticket's files: finds which ticket a session is on, reads and writes the
+ticket header of `ticket.md`, and removes the ticket files. Prints `key: value` lines; a line
+with no value is not printed. Never calls a board.
+  ticket-files.sh find [<id>]                 the ticket of the current folder, or of <id>
+  ticket-files.sh read <ticket.md>            the ticket header of a file
+  ticket-files.sh write --id <id> --slug <slug> --title <title> --ref <ref> --board <board>
+                        [--branch <branch>] [--base <base>] [--root <folder>]
+  ticket-files.sh remove <id> [--root <folder>]
+Ticket files: `<root>/.scratch/<id>-<slug>/ticket.md` and `<root>/.handoffs/HANDOFF-<id>.md`.
+Ticket header: the title line `# <id>: <title>`, then the lines `ref:`, `branch:`, `base:` and
+`board:` above the first `## ` heading. `branch:` is `none` without git; no `base:` line
+without git.
+find: roots searched in order are the worktree the session works in, then the main checkout
+(without git: the folder). Rules, first that hits:
+  1. an <id> argument: the folder `.scratch/<id>-*`
+  2. the `ticket.md` whose `branch:` is the current branch
+  3. the id in the branch name (`[A-Z][A-Z0-9]+-[0-9]+` anywhere, such as in `worktree-SKL-12`,
+     else trailing `/<digits>`) and its folder `.scratch/<id>-*`
+  4. without git: the one `ticket.md` with `branch: none` or no `branch:` line
+Lines: id, title, ref, branch, base, board (the header), root (the folder holding `.scratch`),
+folder, ticket (the `ticket.md`), handoff (when the file exists). An id with no folder prints
+the id alone. No ticket: `id: none` plus `reason:`. Several candidates (rule 4): one
+`candidate: <id>` line each and exit 3.
+read: id, title, ref, branch, base, board.
+write: creates the folder and a `ticket.md` holding only the header (an existing folder
+`.scratch/<id>-*` is reused, and an existing `ticket.md` keeps everything below its header);
+prints root, folder and ticket. <root> defaults to the worktree (without git: the folder).
+remove: deletes the `.scratch/<id>-*` folders and `.handoffs/HANDOFF-<id>.md` under <root>
+(default: the first root that holds any), plus a `.scratch` or `.handoffs` folder left empty;
+prints `removed: <path>` per path, or `removed: none`.
+Exit: 0; 1 with `error: <cause>`; 3 for candidates.
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -u
 export LC_ALL=C
 shopt -s nullglob
 
 err() { echo "error: $1"; exit 1; }
 
-# Header property of a ticket.md, up to its first `## ` heading
 prop() { awk -v k="$2" 'NR > 1 && /^## / { exit } index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^ +/, "", v); print v; exit }' "$1"; }
 
-# The header properties after the title line, in the order they are printed
 HEADER_KEYS="ref branch base board"
 
-# An id or slug holds letters, digits and hyphens only; $1 names the kind
 check_name() { [[ $2 =~ ^[A-Za-z0-9-]+$ ]] || err "$1 $2 holds characters other than letters, digits and hyphens"; }
 
-# Sets TID and TITLE from the title line `# <id>: <title>` of file $1, or fails with the error text in $ERR
 title_parts() {
   local head
   [ -f "$1" ] || { ERR="ticket file $1 not found"; return 1; }
@@ -54,7 +55,6 @@ title_parts() {
   TID=${head%%: *}; TITLE=${head#*: }
 }
 
-# Prints the header lines of file $1, or fails with the error text in $ERR
 read_header() {
   title_parts "$1" || return 1
   echo "id: $TID"
@@ -65,7 +65,6 @@ read_header() {
   done
 }
 
-# Sets TOP (worktree, or the folder without git), MAIN, BRANCH, GIT and ROOTS
 layout() {
   local common
   if TOP=$(git rev-parse --show-toplevel 2>/dev/null) && common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
@@ -77,13 +76,11 @@ layout() {
   ROOTS=("$TOP"); [ "$MAIN" = "$TOP" ] || ROOTS+=("$MAIN")
 }
 
-# The ticket id in a branch name, else nothing
 branch_id() {
   if [[ $1 =~ [A-Z][A-Z0-9]+-[0-9]+ ]]; then echo "${BASH_REMATCH[0]}"
   elif [[ $1 =~ /([0-9]+)$ ]]; then echo "${BASH_REMATCH[1]}"; fi
 }
 
-# Prints the lines of the ticket in folder $1, and exits; $2 is the id when the folder has no ticket.md
 emit() {
   local folder=$1 id=$2 root
   root=$(dirname "$(dirname "$folder")")
@@ -99,7 +96,6 @@ emit() {
   exit 0
 }
 
-# Prints the first folder `.scratch/<id>-*` ($1) under the roots that follow, else fails
 folder_with_id() {
   local id=$1 r d; shift
   for r in "$@"; do
@@ -170,7 +166,6 @@ cmd_write() {
     printf 'ref: %s\nbranch: %s\n' "$ref" "${branch:-none}"
     [ -z "$base" ] || printf 'base: %s\n' "$base"
     printf 'board: %s\n' "$board"
-    # A rewrite keeps what sits below the old header
     [ ! -f "$f" ] || awk 'NR == 1 || NR == 2 && $0 == "" { next }
       !body && /^## / { body = 1 } !body && /^(ref|branch|base|board):/ { next } { print }' "$f"
   } > "$f.new" && mv "$f.new" "$f" || err "cannot write $f"
@@ -191,7 +186,6 @@ cmd_remove() {
   check_name id "$id"
   layout
   if [ -z "$root" ]; then
-    # Only the `<id>-*` part is a pattern; a root with `[` or `*` in its name stays literal
     for r in "${ROOTS[@]}"; do
       folder_with_id "$id" "$r" >/dev/null || [ -e "$r/.handoffs/HANDOFF-$id.md" ] || continue
       root=$r; break

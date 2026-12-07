@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Smoke run of the claude -p harness: a t-probe skill runs the project lookup in a fixture,
-# and its gh call reaches the stand-in, not the real gh on the login profile's PATH.
 . "$(dirname "$0")/lib.sh"
 fixture_new; fixture_gh
 fixture_project acme "board: jira" "key: ACM"

@@ -3,7 +3,7 @@
 Claude Code skills that take a ticket from the board to a reviewed pull request. I type `/work KEY`: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, build test-first in subagents, or break a big ticket down) and works it. `/send` then commits, tests, rebases and opens the pull request. The flow stops only where a person has to decide, and it never merges.
 
 - **Boards:** GitHub Projects, Jira and Azure DevOps, through their CLIs and MCP servers.
-- **Built from:** Markdown skills for Claude Code, Bash scripts with their own tests (`bash tests/run.sh`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
+- **Built from:** Markdown skills for Claude Code, Bash scripts without comments and with their own tests (`bash tests/run.sh`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
 - **On a GitHub board** the same flow starts from my local dashboard app (a private repo), without typing the commands.
 
 ## Workflow
@@ -40,6 +40,7 @@ flowchart TD
 | | `start-project` | Starts the project's dev servers and containers and opens the app in the browser. |
 | **Maintenance** | `sentry-fix` | Fixes Sentry errors, one worktree each, and opens draft PRs. |
 | | `dependabot-review` | Checks every open Dependabot PR in parallel: does it break the build or change behaviour. |
+| | `delete-comment` | Deletes a repo's code comments: usage goes into `--help`, reasons into ADRs, hacks onto the board, and a ratchet lets the count only drop. |
 | **Setup** | `new-project` | Sets up a project: folder, code repo, board and sidebar group; creates only what's missing. |
 | | `wiki` | Gives a project a wiki in my second brain, fed once a day from the project's notes. |
 | **Personal** | `apply` | Prepares one job application from my job sheet: tailored CV and letter, checked by a reviewer. |

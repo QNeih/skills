@@ -1,31 +1,35 @@
 #!/usr/bin/env bash
-# File parts of the board step (BOARD.md): a project's GitHub board and its settings file,
-# <main checkout>/.claude/project.md, read and written through settings.sh next to this script.
-# PROJECT_DIR is the checkout, or any folder inside it.
-#   board.sh create PROJECT_DIR [--owner OWNER] [--key KEY]
-#       make what is missing: the Project titled `<name> (<KEY>)` (`<name>` without a key), its
-#       link to the code repo, the labels urgent, bug and hotfix in the code repo, and the settings
-#       file with board, project, key, and owner when it is not the repo's owner.
-#       <name> is the checkout folder's name. The code repo is the `repo` setting, else the
-#       checkout's origin; it has to exist on GitHub. OWNER, the Project's owner, defaults to the
-#       `owner` setting, else the repo's owner; KEY defaults to the `key` setting.
-#       The Project is found again by the `project` setting, else by its title, with or without
-#       the ` (<KEY>)` part: a title's key is taken over when no key is known, and a title
-#       without the key gets it added. A KEY given later, for a board that has none, is added to
-#       the title and the settings too.
-#       Safe to rerun: what exists is kept. Commits nothing (`settings.sh publish` does).
-#       Prints `settings:`, `repo:`, `number:`, `owner:` and `key:` lines.
-#   board.sh suggest-key PROJECT_DIR
-#       prints `suggestion: <KEY>`: 2-4 capitals from the checkout folder's name (accents and
-#       non-letters dropped), the first letter, then following consonants (skills -> SKL), then
-#       other letters. Skips every key the settings files of other projects under PROJECTS_ROOT
-#       (flat and nested) use, in any case. Prints nothing when no key fits (a one-letter name).
-#       Env: PROJECTS_ROOT.
+print_help() {
+  cat <<'HELP'
+File parts of the board step (BOARD.md): a project's GitHub board and its settings file,
+<main checkout>/.claude/project.md, read and written through settings.sh next to this script.
+PROJECT_DIR is the checkout, or any folder inside it.
+  board.sh create PROJECT_DIR [--owner OWNER] [--key KEY]
+      make what is missing: the Project title_has_key `<name> (<KEY>)` (`<name>` without a key), its
+      link to the code repo, the labels urgent, bug and hotfix in the code repo, and the settings
+      file with board, project, key, and owner when it is not the repo's owner.
+      <name> is the checkout folder's name. The code repo is the `repo` setting, else the
+      checkout's origin; it has to exist on GitHub. OWNER, the Project's owner, defaults to the
+      `owner` setting, else the repo's owner; KEY defaults to the `key` setting.
+      The Project is found again by the `project` setting, else by its title, with or without
+      the ` (<KEY>)` part: a title's key is taken over when no key is known, and a title
+      without the key gets it added. A KEY given later, for a board that has none, is added to
+      the title and the settings too.
+      Safe to rerun: what exists is kept. Commits nothing (`settings.sh publish` does).
+      Prints `settings:`, `repo:`, `number:`, `owner:` and `key:` lines.
+  board.sh suggest-key PROJECT_DIR
+      prints `suggestion: <KEY>`: 2-4 capitals from the checkout folder's name (accents and
+      non-letters dropped), the first letter, then following consonants (skills -> SKL), then
+      other letters. Skips every key the settings files of other projects under PROJECTS_ROOT
+      (flat and nested) use, in any case. Prints nothing when no key fits (a one-letter name).
+      Env: PROJECTS_ROOT.
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -eu
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 die() { echo "board.sh: $*" >&2; exit 1; }
 
-# Main checkout of the folder (also from worktrees and subfolders); no git → the folder itself
 main_dir() {
   local common
   if common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
@@ -35,16 +39,13 @@ main_dir() {
   fi
 }
 
-# owner/name of the origin of git folder $1 (https, ssh and scp-like URLs), else nothing
 origin_repo() {
   local u; u=$(git -C "$1" remote get-url origin 2>/dev/null) || return 0
   u=${u%/}; u=${u%.git}
   awk -F'[/:]' 'NF >= 2 { print $(NF-1) "/" $NF }' <<<"$u"
 }
 
-# prop DIR KEY: a setting of the project at DIR
 prop() { bash "$here/settings.sh" get "$1" "$2"; }
-# set_line KEY VALUE: one setting of the project at $dir
 set_line() { bash "$here/settings.sh" set "$dir" "$1" "$2" >/dev/null; }
 
 usage="usage: board.sh create PROJECT_DIR [--owner OWNER] [--key KEY] | suggest-key PROJECT_DIR"
@@ -61,7 +62,6 @@ create)
     esac
   done
   dir=$(main_dir "$dir"); settings="$dir/.claude/project.md"
-  # NFC, so a folder name with decomposed umlauts finds the Project titled with composed ones
   name=$(perl -CSA -MUnicode::Normalize -le 'print NFC shift' "$(basename "$dir")")
   repo=$(prop "$dir" repo); [ -n "$repo" ] || repo=$(origin_repo "$dir")
   [ -n "$repo" ] || die "$dir has no origin: the board needs the code repo on GitHub"
@@ -69,10 +69,8 @@ create)
   [ -n "$owner" ] || owner=${repo%%/*}
   [ -n "$key" ] || key=$(prop "$dir" key)
 
-  # titled: whether the Project's title carries the key (yes, no, or unknown when found by number)
-  number=$(prop "$dir" project); titled=unknown
+  number=$(prop "$dir" project); title_has_key=unknown
   if [ -z "$number" ]; then
-    # The owner's Projects titled <name> or <name> (<some key>), one per line: number TAB key
     found=$(gh project list --owner "$owner" -L 200 --format json | jq -r --arg n "$name" '
       .projects[]
       | (.title | if . == $n then "" elif startswith($n + " (") and endswith(")") then .[($n | length) + 2:-1] else null end) as $k
@@ -85,27 +83,24 @@ create)
     fi
     if [ -z "$pick" ]; then
       number=$(gh project create --owner "$owner" --title "$name${key:+ ($key)}" --format json --jq .number)
-      titled=yes
+      title_has_key=yes
     else
       number=${pick%%$'\t'*}; titlekey=${pick#*$'\t'}
       [ -n "$key" ] || key=$titlekey
-      [ "$titlekey" = "$key" ] && titled=yes || titled=no
+      [ "$titlekey" = "$key" ] && title_has_key=yes || title_has_key=no
     fi
   fi
   [ -n "$number" ] || die "no Project number from gh"
-  # A key the title lacks, or a new key for a Project found by its number: the title gets it
-  if [ -n "$key" ] && { [ $titled = no ] || { [ $titled = unknown ] && [ "$key" != "$(prop "$dir" key)" ]; }; }; then
+  if [ -n "$key" ] && { [ $title_has_key = no ] || { [ $title_has_key = unknown ] && [ "$key" != "$(prop "$dir" key)" ]; }; }; then
     gh project edit "$number" --owner "$owner" --title "$name ($key)" >/dev/null
   fi
 
-  # Link Project -> code repo, unless the repo already lists the Project
   linked=$(gh api graphql -F owner="${repo%%/*}" -F name="${repo#*/}" -f query='
 query($owner:String!,$name:String!){repository(owner:$owner,name:$name){projectsV2(first:100){nodes{number owner{... on User{login} ... on Organization{login}}}}}}' |
     jq -r --arg o "$owner" --arg n "$number" '
       [.data.repository.projectsV2.nodes[] | select((.number | tostring) == $n and (.owner.login | ascii_downcase) == ($o | ascii_downcase))] | length')
   [ "${linked:-0}" != 0 ] || gh project link "$number" --owner "$owner" --repo "$repo" >/dev/null
 
-  # --force makes an existing label a no-op update
   for l in urgent bug hotfix; do gh label create "$l" --repo "$repo" --force >/dev/null; done
 
   set_line board github

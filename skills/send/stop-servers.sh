@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Stops every process that listens on a TCP port and whose working directory is inside a ticket worktree,
-# then brings down the compose project of each run file entry that starts Docker.
-#   stop-servers.sh <worktree>   prints `stopped: pid <pid>, port <ports>: <command>` per process
-#                                and `stopped: compose <folder>: <command>` per compose project
-#                                (`skipped: compose v1 entry <name>: …` for a docker-compose entry)
-# Takes only <checkout>/.claude/worktrees/<id>: a listener in a main checkout may be a server Quinn runs.
+print_help() {
+  cat <<'HELP'
+Stops every process that listens on a TCP port and whose working directory is inside a ticket worktree,
+then brings down the compose project of each run file entry that starts Docker.
+  stop-servers.sh <worktree>   prints `stopped: pid <pid>, port <ports>: <command>` per process
+                               and `stopped: compose <folder>: <command>` per compose project
+                               (`skipped: compose v1 entry <name>: …` for a docker-compose entry)
+Takes only <checkout>/.claude/worktrees/<id>: a listener in a main checkout may be a server Quinn runs.
+HELP
+}
+case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -u
 [ -n "${1:-}" ] || { echo "error: no worktree given"; exit 1; }
 wt=$(cd "$1" 2>/dev/null && pwd -P) || { echo "error: worktree $1 not found"; exit 1; }
@@ -14,7 +19,6 @@ case "$wt" in
 esac
 command -v lsof >/dev/null || { echo "error: lsof not installed"; exit 1; }
 
-# a killed child stays a zombie until its parent reaps it; that counts as stopped
 alive() { kill -0 "$1" 2>/dev/null && [ "$(ps -o stat= -p "$1" 2>/dev/null | tr -d ' ' | cut -c1)" != Z ]; }
 
 rc=0
@@ -29,10 +33,6 @@ for pid in $(lsof -nP -iTCP -sTCP:LISTEN -t 2>/dev/null | sort -u); do
   else echo "stopped: pid $pid, port $ports: $cmd"; fi
 done
 
-# Docker publishes container ports from its own process, so the loop above misses containers.
-# Compose names a project after its folder, so a main checkout's project can share the name:
-# `down` runs only for the project whose config files include the entry's compose file
-# and all lie inside the worktree. No docker or no daemon → skipped silently.
 python3 -I - "$wt" <<'PY' || rc=1
 import json, os, shutil, subprocess, sys
 
@@ -81,12 +81,11 @@ for e in entries:
     if kind not in ("docker", "docker-compose") or "up" not in args or not shutil.which(exe):
         continue
     if kind == "docker-compose":
-        # v1 has no `ls`, so whose project it is cannot be checked
         print(f"skipped: compose v1 entry {e.get('name', '?')}: bring it down by hand")
         continue
     if exe not in daemon_up:
         daemon_up[exe] = run([exe, "info"], wt).returncode == 0
-    if not daemon_up[exe]:  # no daemon: nothing can be running
+    if not daemon_up[exe]:
         continue
     base = [exe, *args[:args.index("up")]]
     folder = os.path.realpath(os.path.join(wt, e.get("cwd", "")))

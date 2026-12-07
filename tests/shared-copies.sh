@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Fails when copies of one shared file (same name in several skill folders) differ.
-# SKILL.md is per skill and skipped.
 cd "$(dirname "$0")/../skills" || exit 1
 rc=0
 for name in $(find . -type f ! -name SKILL.md -exec basename {} \; | sort | uniq -d); do

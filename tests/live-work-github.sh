@@ -1,21 +1,15 @@
 #!/usr/bin/env bash
-# /work on a GitHub board in the code repo, through claude -p with the stand-in gh: picks the unblocked
-# urgent ticket, claims it (Status In Progress), cuts the branch from its labels, writes ticket.md with
-# the body and every comment, writes the handoff, prints the route; a ticket id gets its own worktree.
-# First on a board without a key (ids are issue numbers), then with the key ACM (ids are ACM-<n>).
 . "$(dirname "$0")/lib.sh"
 fixture_new; fixture_gh
 export CLAUDE_MODEL=${CLAUDE_MODEL:-sonnet}
 export ALLOWED_TOOLS="Skill,Read,Glob,Grep,Edit,Write,Bash(git *),Bash(bash *),Bash(VAULT=*),Bash(mkdir *),Bash(ls *)"
 export CLAUDE_BUDGET=${CLAUDE_BUDGET:-2}
 
-# setup <project dir>: fixture CLAUDE.md that stops after the route, skill installed as t-work
 setup() {
   fixture_claude_md "$1"
   echo 'This is a test run: stop right after /t-work prints its `Route:` line, without starting the route.' >> "$1/CLAUDE.md"
   install_skill "$REPO_DIR/skills/work" work "$1"
 }
-# run_ticket <dir> <prompt>: CLAUDE_OUT = every text the assistant printed, not only the last one
 run_ticket() {
   run_claude "$1" "$2"
   CLAUDE_OUT=$(claude_said)
@@ -45,14 +39,11 @@ gh_can 'issue view 1 --repo QuinnNei/acme --json number,title,body,labels,commen
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'
 gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"}]}]}'
 
-# --- run from a linked worktree, no argument ---
 wt="$FIX/acme-wt"
 git -C "$acme" worktree add -q -b wt "$wt" main
 setup "$wt"
 run_ticket "$wt" "/t-work"
 
-# the first ranked line, not the first number anywhere ("#3 is blocked by #1" may come before the list);
-# a ranked line is a list item, or the bare `#<n> · <title>` the board file asks for
 [ "$(grep -E '^[[:space:]]*(([0-9]+[.)]|[-*]) .*#[123]|#[123] ·)' <<<"$CLAUDE_OUT" | grep -oE '#[123]' | head -1)" = '#2' ] && grep -q '#1' <<<"$CLAUDE_OUT" \
   && pass "pick: list printed, urgent unblocked ticket first" || { fail "pick: list printed, urgent unblocked ticket first"; echo "$CLAUDE_OUT"; }
 grep -qE '^Route: /' <<<"$CLAUDE_OUT" && pass "route line printed" || { fail "route line printed"; echo "$CLAUDE_OUT" | tail -20; }
@@ -72,7 +63,6 @@ grep -q 'Reproduced on Safari 18.2 only' "$t" 2>/dev/null && grep -q 'maria' "$t
 grep -qF "$t" "$wt/.handoffs/HANDOFF-2.md" 2>/dev/null \
   && pass "handoff HANDOFF-2.md points at ticket.md by absolute path" || fail "handoff HANDOFF-2.md points at ticket.md by absolute path"
 
-# --- run from the main checkout with a number, on a board with a key: the id is ACM-1, in its own worktree ---
 git -C "$acme" checkout -q main
 fixture_settings "$acme" 'board: github' 'project: 4' 'repo: QuinnNei/acme' 'key: ACM'
 setup "$acme"

@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# tickets.sh, the board operations script: what it prints and which gh calls it makes (stand-in gh),
-# on issues in the code repo, with and without a key in the ticket ids.
 . "$(dirname "$0")/lib.sh"
 SK="$REPO_DIR/skills/work/tickets.sh"
 fixture_new; fixture_gh
-# No repo and owner settings: both come from the checkout's origin
 fixture_project acme 'board: github' 'project: 4'
 git -C "$PROJECTS_ROOT/acme/acme" remote add origin https://github.com/QuinnNei/acme.git
 cd "$PROJECTS_ROOT/acme/acme" || exit 1
@@ -25,7 +22,6 @@ gh_can "$(bq 3)" "$(blk '')"
 gh_can "$(bq 5)" "$(blk '')"
 gh_can "$(bq 6)" "$(blk '{"number":1,"state":"CLOSED","repository":{"nameWithOwner":"QuinnNei/acme"}}')"
 
-# list: To do only, no open blocker, urgent first, then lowest number
 out=$(t list)
 expect "list: urgent first" "$(sed -n 1p <<<"$out")" $'3\turgent,bug\tUrgent free'
 expect "list: then oldest" "$(sed -n 2p <<<"$out")" $'1\t\tOld plain'
@@ -34,7 +30,6 @@ expect "list: closed blocker listed last" "$(sed -n 4p <<<"$out")" $'6\t\tBlocke
 expect "list: blocked and claimed tickets left out" "$(wc -l <<<"$out" | tr -d ' ')" "4"
 expect "list: asks for 200 items" "$(gh_calls | head -1)" "project item-list 4 --owner QuinnNei -L 200 --format json"
 
-# show: one JSON object
 gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' '{"number":2,"title":"Urgent blocked","body":"Text","state":"OPEN","url":"https://github.com/QuinnNei/acme/issues/2","labels":[{"name":"urgent"}],"comments":[{"author":{"login":"q"},"body":"hi"}]}'
 out=$(t show 2)
 expect "show: number" "$(jq -c .number <<<"$out")" "2"
@@ -45,25 +40,20 @@ expect "show: blockers" "$(jq -c .blockers <<<"$out")" '[{"ref":"QuinnNei/acme-c
 expect "show: status from the Project" "$(jq -r .status <<<"$out")" "Todo"
 expect "show: state" "$(jq -r .state <<<"$out")" "OPEN"
 
-# show: a number that is no issue stops with exactly one message (whole output compared, so no jq noise)
 same() { [ "$2" = "$3" ] && pass "$1" || { fail "$1"; printf '     want: %s\n     got:  %s\n' "$3" "$2"; }; }
 notissue="tickets.sh: %s is not an issue of QuinnNei/acme (a pull request, or it does not exist)"
-# a pull request: gh's issue view answers with the PR's data, and the blockers query finds no issue
 gh_can 'issue view 60 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' '{"number":60,"title":"A PR","body":"","state":"OPEN","url":"https://github.com/QuinnNei/acme/pull/60","labels":[],"comments":[]}'
 gh_can "$(bq 60)" '{"data":{"repository":{"issue":null}}}'
 err=$(t show 60 2>&1) && fail "show: a pull request fails" || same "show: a pull request says so, nothing else" "$err" "$(printf "$notissue" 60)"
-# a missing number: gh fails to resolve it
 mkdir -p "$FIX/nobin"
 printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "GraphQL: Could not resolve to an Issue with the number of 77. (repository.issue)" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/nobin/gh"
 chmod +x "$FIX/nobin/gh"
 err=$(PATH="$FIX/nobin:$PATH" t show 77 2>&1) && fail "show: a missing number fails" || same "show: a missing number says so, nothing else" "$err" "$(printf "$notissue" 77)"
-# any other gh failure (here a lapsed login) passes gh's own error through
 mkdir -p "$FIX/authbin"
 printf '#!/usr/bin/env bash\ncase "$*" in "issue view"*) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/authbin/gh"
 chmod +x "$FIX/authbin/gh"
 err=$(PATH="$FIX/authbin:$PATH" t show 2 2>&1) && fail "show: a gh failure fails" || same "show: a gh failure shows only gh's error" "$err" "To get started with GitHub CLI, please run:  gh auth login"
 
-# recent: the newest issues, one per line like list
 gh_can 'issue list --repo QuinnNei/acme --state all -L 5 --json number,title,labels' '[{"number":9,"title":"Newest","labels":[{"name":"bug"},{"name":"urgent"}]},{"number":8,"title":"Older","labels":[]}]'
 gh_can 'issue list --repo QuinnNei/acme --state all -L 2 --json number,title,labels' '[{"number":9,"title":"Newest","labels":[]}]'
 out=$(t recent)
@@ -71,13 +61,11 @@ expect "recent: newest first with labels" "$(sed -n 1p <<<"$out")" $'9\tbug,urge
 expect "recent: no labels" "$(sed -n 2p <<<"$out")" $'8\t\tOlder'
 expect "recent: takes a count" "$(t recent 2)" $'9\t\tNewest'
 t recent x >/dev/null 2>&1 && fail "recent: a bad count fails" || pass "recent: a bad count fails"
-# a gh failure (here a lapsed login) fails with gh's own error, never an empty list
 mkdir -p "$FIX/authlistbin"
 printf '#!/usr/bin/env bash\ncase "$*" in "issue list"*) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/authlistbin/gh"
 chmod +x "$FIX/authlistbin/gh"
 err=$(PATH="$FIX/authlistbin:$PATH" t recent 2>&1) && fail "recent: a gh failure fails" || same "recent: a gh failure shows only gh's error" "$err" "To get started with GitHub CLI, please run:  gh auth login"
 
-# status: option ids from the Project's Status field
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'
 gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F0","name":"Title"},{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"},{"id":"O4","name":"In Review"}]}]}'
 out=$(t status 5 in-progress)
@@ -89,7 +77,6 @@ expect "status: a project's own column, any case" "$(t status 5 'in review')" "5
 expect "status: its option" "$(gh_calls | tail -1)" "project item-edit --id I5 --project-id PVT_1 --field-id F1 --single-select-option-id O4"
 t status 5 later >/dev/null 2>&1 && fail "status: unknown name fails" || pass "status: unknown name fails"
 
-# create: issue, Project item, blockers (own-repo number and other-repo ref)
 gh_can 'issue create' 'https://github.com/QuinnNei/acme/issues/12'
 gh_can 'issue view 12 --repo QuinnNei/acme --json id' '{"id":"ID12"}'
 gh_can 'issue view 3 --repo QuinnNei/acme --json id' '{"id":"ID3"}'
@@ -106,14 +93,12 @@ grep -q '^api graphql -F issueId=ID12 -F blockingIssueId=ID9 ' <<<"$log" \
   && pass "create: blocked by other-repo ticket" || fail "create: blocked by other-repo ticket"
 : > "$GH_LOG"
 t create --title "Plain" --body "b" >/dev/null
-# the issue is created but adding it to the Project fails: the error names the issue
 mkdir -p "$FIX/failbin"
 printf '#!/usr/bin/env bash\ncase "$*" in "project item-add"*) echo "gh: no access" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/failbin/gh"
 chmod +x "$FIX/failbin/gh"
 err=$(PATH="$FIX/failbin:$PATH" t create --title "Half" --body "b" 2>&1) && fail "create: a failed Project add fails" \
   || expect "create: a failed Project add names the created issue" "$err" "tickets.sh: create: issue 12 exists (https://github.com/QuinnNei/acme/issues/12) but was not added to Project 4"
 grep -q 'addBlockedBy\|--label' "$GH_LOG" && fail "create: no labels or blockers when none given" || pass "create: no labels or blockers when none given"
-# the Project already added the issue itself: the add error counts as added, blockers are still set
 mkdir -p "$FIX/dupbin"
 printf '#!/usr/bin/env bash\ncase "$*" in "project item-add"*) echo "GraphQL: Content already exists in this project (addProjectV2ItemById)" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$FIX/bin/gh" > "$FIX/dupbin/gh"
 chmod +x "$FIX/dupbin/gh"
@@ -124,21 +109,18 @@ out=$(PATH="$FIX/dupbin:$PATH" t create --title "Auto" --body "b" --blocked-by 3
 grep -q '^api graphql -F issueId=ID12 -F blockingIssueId=ID3 ' <<<"$(gh_calls)" \
   && pass "create: blockers set when the Project already had the issue" || fail "create: blockers set when the Project already had the issue"
 
-# close: with comment; not planned when no code
 : > "$GH_LOG"
 t close 5 --comment "Merged in a PR" >/dev/null
 expect "close: comment" "$(gh_calls | tail -1)" "issue close 5 --repo QuinnNei/acme --comment Merged in a PR"
 t close 6 --comment "No code needed" --not-planned >/dev/null
 expect "close: not planned" "$(gh_calls | tail -1)" "issue close 6 --repo QuinnNei/acme --comment No code needed --reason not planned"
 
-# block: one blocker on an existing ticket
 : > "$GH_LOG"
 out=$(t block 12 3)
 expect "block: prints the result" "$out" "12: blocked by 3"
 grep -q '^api graphql -F issueId=ID12 -F blockingIssueId=ID3 -f query=' <<<"$(gh_calls)" \
   && pass "block: adds the blocked-by link" || fail "block: adds the blocked-by link"
 
-# edit: title, body or both on the issue; no flag fails before any gh call
 : > "$GH_LOG"
 expect "edit: title only prints the result" "$(t edit 5 --title "New title")" "5: edited"
 expect "edit: title only" "$(gh_calls | tail -1)" "issue edit 5 --repo QuinnNei/acme --title New title"
@@ -151,7 +133,6 @@ err=$(t edit 5 --title "" 2>&1) && fail "edit: an empty title fails" || expect "
 t edit 5 --label x >/dev/null 2>&1 && fail "edit: unknown flag fails" || pass "edit: unknown flag fails"
 expect "edit: a refused call reaches no gh call" "$([ -z "$(gh_calls)" ] && echo none)" "none"
 
-# a full item list (200) without the ticket: fails loudly, never "not on the Project"
 fixture_project_flat big 'board: github' 'project: 8' 'repo: QuinnNei/big'
 gh_can 'project item-list 8 --owner QuinnNei -L 200 --format json' "$(jq -nc '{items: [range(1; 201) | {id: "X\(.)", status: "Todo", labels: [], content: {type: "Issue", number: ., title: "t"}}]}')"
 gh_can 'issue view 500 --repo QuinnNei/big --json number,title,body,labels,comments,state,url' '{"number":500,"url":"https://github.com/QuinnNei/big/issues/500","title":"x","body":"","state":"OPEN","labels":[],"comments":[]}'
@@ -161,12 +142,10 @@ limit="tickets.sh: ticket 500 not found in the first 200 Project items: the boar
 err=$(t status 500 done 2>&1) && fail "full list: status fails" || expect "full list: status names the limit" "$err" "$limit"
 err=$(t show 500 2>&1) && fail "full list: show fails" || expect "full list: show names the limit" "$err" "$limit"
 
-# Ticket ids. Without a key setting: <n> and #<n>; a keyed id is refused
 cd "$PROJECTS_ROOT/acme/acme" || exit 1
 : > "$GH_LOG"
 expect "no key: #<n> is the number" "$(t status '#5' done)" "5: Done"
 err=$(t show ACM-2 2>&1) && fail "no key: a keyed id fails" || expect "no key: a keyed id says why" "$err" "tickets.sh: ACM-2 is no ticket of this board: its tickets are plain numbers"
-# With a key: <KEY>-<n>, #<n> and <n> name the same issue; output stays the number
 bash "$REPO_DIR/skills/work/settings.sh" set . key ACM >/dev/null
 expect "key: <KEY>-<n> shows the issue" "$(t show ACM-2 | jq -c .number)" "2"
 expect "key: status takes <KEY>-<n>, prints the number" "$(t status ACM-5 in-progress)" "5: In Progress"
@@ -189,16 +168,12 @@ err=$(t edit OTH-5 --title T 2>&1) && fail "key: edit refuses another board's id
 err=$(t show ACM-x 2>&1) && fail "key: an id without a number fails" || pass "key: an id without a number fails"
 expect "key: a refused id reaches no gh call" "$([ -z "$(gh_calls)" ] && echo none)" "none"
 
-# no board yet: fails with the lookup's reason
 fixture_repo "$PROJECTS_ROOT/bare"
 cd "$PROJECTS_ROOT/bare" || exit 1
 err=$(t list 2>&1) && fail "no settings: fails" || expect "no settings: says the board step has not run" "$err" "tickets.sh: no settings file $PROJECTS_ROOT/bare/.claude/project.md: the board step has not run"
-# a Jira board: fails
 fixture_project_flat jira 'board: jira' 'key: CON'
 cd "$PROJECTS_ROOT/jira" && { err=$(t list 2>&1) && fail "jira board: fails" || expect "jira board: says so" "$err" "tickets.sh: board is jira, not github"; }
-# settings without the Project's number: fails
 fixture_project_flat half 'board: github' 'repo: QuinnNei/half'
 cd "$PROJECTS_ROOT/half" && { t list >/dev/null 2>&1 && fail "no Project number: fails" || pass "no Project number: fails"; }
-# no project: fails
 cd "$FIX" && { t list >/dev/null 2>&1 && fail "no project: fails" || pass "no project: fails"; }
 done_testing

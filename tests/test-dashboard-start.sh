@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# dashboard/start.sh: runs the dashboard repo's start.sh, nested layout first, then flat, passing the arguments on.
 . "$(dirname "$0")/lib.sh"
 fixture_new
 start="$REPO_DIR/skills/dashboard/start.sh"
 
-# fake_start <dir>: a start.sh in <dir> that prints its own path and its arguments
 fake_start() {
   mkdir -p "$1"
   printf '#!/usr/bin/env bash\necho "ran $0 $*"\n' > "$1/start.sh"

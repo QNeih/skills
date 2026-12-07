@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# send/stop-servers.sh: stops the listeners inside one ticket worktree, and nothing else.
 . "$(dirname "$0")/lib.sh"
 macos_only "stop-servers.sh finds listeners with lsof"
 fixture_new
@@ -7,10 +6,8 @@ stop="$REPO_DIR/skills/send/stop-servers.sh"
 pids=
 trap 'kill $pids 2>/dev/null; rm -rf "$FIX"' EXIT
 
-# serve <dir>: a detached server listening from <dir>; prints its pid once it listens
 serve() {
   local pid
-  # exec: without it the waiting subshell keeps this command substitution's pipe open
   pid=$( (cd "$1" && exec nohup python3 -m http.server 0 --bind 127.0.0.1 >/dev/null 2>&1) >/dev/null 2>&1 & echo $!)
   for _ in $(seq 50); do [ -n "$(port_of "$pid")" ] && break; sleep 0.1; done
   echo "$pid"
@@ -42,7 +39,6 @@ out=$(bash "$stop" "$checkout"); rc=$?
 expect "main checkout: refused" "$out" "error: $checkout is not a ticket worktree (<checkout>/.claude/worktrees/<id>)"
 alive "$main" && pass "main checkout: listener untouched" || fail "main checkout: listener untouched"
 
-# No argument, run from inside another worktree that has a listener: nothing is stopped
 out=$(cd "$sibling" && bash "$stop"); rc=$?
 [ $rc -eq 1 ] && pass "no argument: exit 1" || fail "no argument: exit 1, got $rc"
 expect "no argument: named" "$out" "error: no worktree given"
@@ -52,8 +48,6 @@ out=$(bash "$stop" "$FIX/missing"); rc=$?
 [ $rc -eq 1 ] && pass "missing folder: exit 1" || fail "missing folder: exit 1, got $rc"
 expect "missing folder: named" "$out" "error: worktree $FIX/missing not found"
 
-# --- Compose projects. A stand-in docker logs each call as `<cwd>: <args>`; `ls` prints $DOCKER_LS,
-# a call naming a subcommand in $DOCKER_FAIL exits 1 (`info` fails = daemon down).
 mkdir -p "$FIX/dockerbin" "$wt/docker" "$checkout/docker" "$wt/.claude"
 cat > "$FIX/dockerbin/docker" <<'SH'
 #!/usr/bin/env bash
@@ -66,7 +60,6 @@ cp "$FIX/dockerbin/docker" "$FIX/dockerbin/docker-compose"
 export DOCKER_LOG="$FIX/docker.log" DOCKER_LS="$FIX/docker-ls.json"
 launch() { printf '{ "version": "0.0.1", "configurations": [\n  { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },\n  %s\n] }\n' "$1" > "$wt/.claude/launch.json"; }
 db='{ "name": "db", "runtimeExecutable": "docker", "runtimeArgs": ["compose", "-f", "c.yml", "up", "--build"], "cwd": "docker", "port": 5432 }'
-# project <config files>: `ls` lists one project with these comma-separated config files
 project() { echo "[{\"Name\":\"docker\",\"Status\":\"running(1)\",\"ConfigFiles\":\"$1\"}]" > "$DOCKER_LS"; }
 dstop() { : > "$DOCKER_LOG"; PATH="$FIX/dockerbin:$PATH" bash "$stop" "$wt"; }
 no_down() { ! grep -q " down$" "$DOCKER_LOG"; }
@@ -130,7 +123,6 @@ rm "$wt/.claude/launch.json"
 out=$(dstop); rc=$?
 [ $rc -eq 0 ] && [ -z "$out" ] && pass "no run file: no output, exit 0" || { fail "no run file: no output, exit 0 (rc $rc)"; echo "$out"; }
 
-# Docker not installed: PATH holds only the tools the script needs, so no docker can be found
 launch "$db"; project "$wt/docker/c.yml"
 mkdir -p "$FIX/minbin"
 for t in lsof ps sort sed paste tr cut sleep python3; do ln -s "$(command -v $t)" "$FIX/minbin/$t"; done
