@@ -33,13 +33,13 @@ Each stop ends the run with no branch, no PR and a one-line reason in the final 
 
 Read `improve-codebase-architecture/SKILL.md` and run its steps **1 (Explore) and 2 (Present candidates as an HTML report)** with these changes:
 
-- Write the report to `docs/architecture-reviews/<YYYY-MM-DD>.html` in the repo, not the temp folder. Skip opening it.
-- Read the earlier reports in `docs/architecture-reviews/` and the ADRs in `docs/adr/` first (either folder may not exist yet). A candidate an ADR rejected stays out unless its friction has grown since.
+- Write the report to the temp folder and skip opening it. Never commit it: the PR description is the record of the run.
+- Read the memory first: the descriptions of the earlier `architecture` PRs (`gh pr list --label architecture --state all`, then `gh pr view <n>`) and the ADRs in `docs/adr/` if that folder exists. A PR closed without merging is a rejection: its candidate stays out unless its friction has grown since. A merged PR's candidate is done. Candidates an earlier PR listed as weak stay weak unless the code around them changed. An ADR that rejected a candidate counts the same way.
 - Step 2 is done when the report holds every candidate with its strength badge and ends in a **Top recommendation**.
 
 ## 3. Pick
 
-Take the Top recommendation if its strength is `Strong`. Otherwise there is no build this run: go to step 5 with the report alone.
+Take the Top recommendation if its strength is `Strong`. Otherwise there is no build this run: go to step 5 without a build.
 
 In place of the skill's grilling loop, settle its questions yourself and write the answers into the PR description: the shape of the deepened module, what sits behind the seam, which tests survive, which tests move to the new interface. Use `GLOSSARY.md` terms; add a new term to it when the deepened module names a concept it lacks.
 
@@ -49,15 +49,15 @@ Implement the one picked candidate, nothing beside it.
 
 **Proof** is a green `bash tests/run.sh` from the repo root. The live tests (`--live`, `tests/live-*.sh`) cost tokens and stay out of the proof. A change to the steps of a skill that has a live test is not in scope for this run: pick a candidate in scripts, tests or shared files instead.
 
-If the proof stays red after a fair attempt, revert the code change and keep only the report; the PR description says what failed.
+If the proof stays red after a fair attempt, revert the code change and build nothing; the PR description says what failed.
 
 ## 5. Pull request
 
-Branch `architecture/<YYYY-MM-DD>`, commits by concern (report, code change, glossary). Open a **draft** PR with the label `architecture` (create the label if it is missing):
+Branch `architecture/<YYYY-MM-DD>`, commits by concern (code change, glossary). Open a **draft** PR with the label `architecture` (create the label if it is missing):
 
 - Title: the candidate in domain terms, or `Architecture review <YYYY-MM-DD>: no strong candidate` when nothing was built.
-- Description: the top candidate's card in Markdown (files, problem, solution, benefits), its before/after as two Mermaid diagrams, the decisions from step 3, the proof's result, and the report path with how to view it: `gh pr checkout <n>` then `open docs/architecture-reviews/<YYYY-MM-DD>.html`.
+- Description: the top candidate's card in Markdown (files, problem, solution, benefits), its before/after as two Mermaid diagrams, the decisions from step 3, the proof's result, and a list of every other candidate with its strength badge and a one-line reason, so the next run knows what was already seen. Mark the list as the run's memory.
 - Write about behaviour. No mention of Claude, AI or the routine, and no attribution trailers.
-- Commit nothing under `.claude/` other than this file.
+- Commit nothing under `.claude/`.
 
-The run is done when the draft PR exists with its label and the report file.
+A run that builds nothing has no file change, so its one commit is empty (`git commit --allow-empty`); the PR description is its whole content. The run is done when the draft PR exists with its label.
