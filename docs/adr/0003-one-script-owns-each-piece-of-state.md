@@ -7,11 +7,13 @@ A skill is text a model follows, and a model that reads or writes a file format 
 - `worktree.sh`: a ticket worktree from its first branch to its removal.
 - `tickets.sh`: every `gh` call on a ticket of a GitHub board.
 - `project.sh`: which project a folder belongs to, its layout and its board.
+- `origin.sh`: the URL of a checkout's origin: its host, the owner and repo in its path, and whether the host is GitHub.
 
-`decision-note.sh` reads a ticket header through `ticket-files.sh read`; `project.sh`, `board.sh` and `sentry-projects.sh` read settings through `settings.sh get`.
+`decision-note.sh` reads a ticket header through `ticket-files.sh read`; `project.sh`, `board.sh` and `sentry-projects.sh` read settings through `settings.sh get`; `project.sh`, `settings.sh`, `board.sh` and `worktree.sh` read the origin through `origin.sh`.
 
 ## Consequences
 
 - A script's contract is its `--help` text: its arguments, the lines it prints and its exit codes. A skill names the lines it reads.
 - Scripts answer in `key: value` lines. A lookup exits 0 also when it finds nothing and prints `reason:`, so the caller reads the reason instead of a bare failure. Exit 1 comes with an `error:` line. Exit 3 comes with a `stop:` line or `candidate:` lines: the script could go on either way, and Quinn decides.
 - A script several skills run sits in each of their folders under the same name. `tests/shared-copies.sh` fails when the copies differ, so a change goes into every copy.
+- Before `origin.sh`, three scripts read the origin's URL, each with its own pattern, and they disagreed: an SSH alias without `user@` had no owner, so a customer repo behind one counted as Quinn's own, and `GitHub.com` took a PR but got no merged-PR lookup. With one reader, `/send`'s mode, the customer repo check and the merged-PR lookup rest on the same host and owner.

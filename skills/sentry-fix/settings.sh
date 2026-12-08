@@ -28,7 +28,8 @@ and writes its front matter. DIR is the checkout, or any folder inside it (a wor
         nothing to publish: FILE                  the file has no uncommitted change
         not published: DIR is no git repository   the file is saved, nothing to commit to
         not published: DIR is a customer repo (owner OWNER); FILE stays on this machine
-                                                  origin's owner is not one of OWN_OWNERS
+                                                  origin's owner (the `owner:` line of origin.sh,
+                                                  next to this script) is not one of OWN_OWNERS
                                                   (default `QNeih QuinnNei`); the file is saved
                                                   and never committed, so the customer's repo
                                                   holds no `.claude` file
@@ -39,6 +40,7 @@ HELP
 }
 case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -eu
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 main_dir() {
   local common
@@ -91,15 +93,9 @@ default_branch() {
   done
 }
 
-origin_owner() {
-  local url
-  url=$(git -C "$dir" config --get remote.origin.url 2>/dev/null) || return 0
-  sed -nE 's#^[a-z+]+://([^@/]+@)?[^/]+/([^/]+)/.*#\2#p; s#^[^/:@]+@[^/:]+:/?([^/]+)/.*#\1#p' <<<"$url" | head -1
-}
-
 customer_owner() {
   local owner own
-  owner=$(origin_owner)
+  owner=$(bash "$here/origin.sh" "$dir" | sed -n 's/^owner: //p')
   [ -n "$owner" ] || return 0
   for own in ${OWN_OWNERS:-QNeih QuinnNei}; do
     [ "$(tr '[:upper:]' '[:lower:]' <<<"$own")" != "$(tr '[:upper:]' '[:lower:]' <<<"$owner")" ] || return 0

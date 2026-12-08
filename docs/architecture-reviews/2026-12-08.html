@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review for skills</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+    </script>
+    <style>
+      .seam { border-top: 2px dashed #64748b; }
+      .leak { color: #dc2626; }
+      .deep { background: linear-gradient(135deg, #0f172a, #1e293b); color: #f8fafc; }
+      .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; }
+      .mermaid { margin: 0; text-align: center; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <header class="space-y-4">
+        <p class="label text-slate-500">Architecture review · 2026-12-08</p>
+        <h1 class="font-serif text-4xl">skills</h1>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
+          <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 border border-slate-400 bg-white"></span>module</span>
+          <span class="flex items-center gap-2"><span class="inline-block w-6 seam"></span>seam</span>
+          <span class="flex items-center gap-2"><span class="leak font-bold">&rarr;</span>leakage</span>
+          <span class="flex items-center gap-2"><span class="inline-block w-5 h-4 deep border-2 border-slate-900"></span>deep module</span>
+        </div>
+        <nav class="flex flex-wrap gap-2 text-sm">
+          <a href="#origin" class="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-emerald-800">1 · Origin</a>
+          <a href="#run-file" class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-amber-800">2 · Run file</a>
+          <a href="#fixtures" class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-amber-800">3 · Test fixtures</a>
+          <a href="#board-lookup" class="rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-slate-700">4 · Board lookup</a>
+          <a href="#safe-commits" class="rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-slate-700">5 · Safe commits</a>
+          <a href="#project-page" class="rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-slate-700">6 · Project page</a>
+        </nav>
+      </header>
+
+      <section id="candidates" class="space-y-10">
+
+        <article id="origin" class="rounded-xl border border-slate-200 bg-white p-8 space-y-6 shadow-sm">
+          <div class="space-y-3">
+            <h2 class="font-serif text-2xl">1 · One reading of the origin</h2>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="rounded-full bg-emerald-600 px-3 py-1 text-white">Strong</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">local-substitutable</span>
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-1">
+            <li>skills/*/project.sh <span class="text-slate-400">origin_host, origin_repo</span></li>
+            <li>skills/*/settings.sh <span class="text-slate-400">origin_owner</span></li>
+            <li>skills/*/board.sh <span class="text-slate-400">origin_repo (copy)</span></li>
+            <li>skills/{work,send}/worktree.sh <span class="text-slate-400">layout: *github.com[:/]*</span></li>
+            <li>tests/test-lookup.sh · test-settings.sh · test-worktree.sh · test-prune-worktrees.sh · lib.sh</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <p class="label text-slate-500 mb-2">Before · four readers, three grammars</p>
+              <pre class="mermaid">
+flowchart TB
+  P["project.sh<br/>host, pr, repo"] --> G1["case on the URL<br/>plus an awk split"]
+  B["board.sh<br/>repo"] --> G2["the awk split, copied"]
+  S["settings.sh<br/>customer repo?"] --> G3["sed that needs user@"]
+  W["worktree.sh<br/>merged PR lookup?"] --> G4["glob on github.com"]
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b;
+  class G2,G3,G4 leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <p class="label text-slate-500 mb-2">After · one module reads the URL</p>
+              <pre class="mermaid">
+flowchart TB
+  P["project.sh"] --> O
+  B["board.sh"] --> O
+  S["settings.sh"] --> O
+  W["worktree.sh"] --> O
+  O["origin.sh<br/>host, owner, repo, github"]
+  O --> G["git remote get-url origin"]
+  classDef deep fill:#0f172a,stroke:#0f172a,stroke-width:3px,color:#f8fafc;
+  class O deep
+              </pre>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <p class="label text-slate-500 mb-2">Where the readers disagree today (run against main)</p>
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="text-left label text-slate-500 border-b border-slate-300">
+                  <th class="py-2 pr-4">origin URL</th>
+                  <th class="py-2 pr-4">project.sh: PR?</th>
+                  <th class="py-2 pr-4">worktree.sh: GitHub?</th>
+                  <th class="py-2">settings.sh: owner</th>
+                </tr>
+              </thead>
+              <tbody class="font-mono text-xs">
+                <tr class="border-b border-slate-100"><td class="py-2 pr-4">git@github.com:acme/app.git</td><td>yes</td><td>yes</td><td>acme</td></tr>
+                <tr class="border-b border-slate-100"><td class="py-2 pr-4">gh-work:acme/app.git</td><td>no</td><td>no</td><td class="leak font-bold">none → own repo, settings file pushed</td></tr>
+                <tr class="border-b border-slate-100"><td class="py-2 pr-4">https://GitHub.com/acme/app.git</td><td>yes</td><td class="leak font-bold">no → merged PR never looked up</td><td>acme</td></tr>
+                <tr class="border-b border-slate-100"><td class="py-2 pr-4">ssh://git@ssh.github.com:443/acme/app.git</td><td>no</td><td class="leak font-bold">yes</td><td>acme</td></tr>
+                <tr><td class="py-2 pr-4">/srv/git/github.com/app.git</td><td>no</td><td class="leak font-bold">yes → gh asked about a local path</td><td>none</td></tr>
+              </tbody>
+            </table>
+            <p class="mt-2 text-xs text-slate-500">A fifth reading is prose: step 2 of <span class="font-mono">skills/new-project/SKILL.md</span> counts every host that contains <span class="font-mono">github</span>.</p>
+          </div>
+          <dl class="grid md:grid-cols-2 gap-6 text-sm">
+            <div><dt class="label text-slate-500">Problem</dt><dd>Four scripts parse the origin's URL with three grammars, and they already disagree on whether a repo is on GitHub and who owns it.</dd></div>
+            <div><dt class="label text-slate-500">Solution</dt><dd>One module, <span class="font-mono">origin.sh</span>, reads the URL and prints host, owner, repo and whether it is GitHub; the four scripts read its lines.</dd></div>
+          </dl>
+          <ul class="text-sm list-disc pl-5 space-y-1">
+            <li>locality: one URL grammar, one fix</li>
+            <li>leverage: one interface, four callers</li>
+            <li>customer repo check reads SSH aliases</li>
+            <li>one test surface for URL forms</li>
+            <li>tests fake GitHub one way</li>
+          </ul>
+          <div class="rounded-md bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900">Follows ADR-0003 (one script owns each piece of state): the origin has no owner yet. Repairs a gap in ADR-0004: a customer repo behind an SSH alias is read as own.</div>
+        </article>
+
+        <article id="run-file" class="rounded-xl border border-slate-200 bg-white p-8 space-y-6 shadow-sm">
+          <div class="space-y-3">
+            <h2 class="font-serif text-2xl">2 · The run file gets an owning script</h2>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="rounded-full bg-amber-500 px-3 py-1 text-white">Worth exploring</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">local-substitutable</span>
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-1">
+            <li>skills/start-project/start.py</li>
+            <li>skills/start-project/runnable.sh</li>
+            <li>skills/send/stop-servers.sh <span class="text-slate-400">(Python in a heredoc)</span></li>
+            <li>skills/send/preflight.sh <span class="text-slate-400">(mask_numbers)</span></li>
+            <li>tests/test-start-project.sh · test-stop-servers.sh · test-preflight.sh</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 p-4 space-y-2">
+              <p class="label text-slate-500">Before · each script knows the file's shape</p>
+              <div class="h-10 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center justify-between text-xs"><span class="label">start.py</span><span>entries · compose entry · moves a port</span></div>
+              <div class="h-10 border-l-4 border-slate-400 bg-slate-50 px-3 flex items-center justify-between text-xs"><span class="label">runnable.sh</span><span>entries, counted in inline Python</span></div>
+              <div class="h-10 border-l-4 border-red-500 bg-red-50 px-3 flex items-center justify-between text-xs"><span class="label">stop-servers.sh</span><span>entries · compose entry, again</span></div>
+              <div class="h-10 border-l-4 border-red-500 bg-red-50 px-3 flex items-center justify-between text-xs"><span class="label">preflight.sh</span><span>guesses a moved port from digits</span></div>
+              <div class="seam"></div>
+              <div class="h-8 px-3 flex items-center text-xs font-mono text-slate-500">.claude/launch.json</div>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-4 space-y-2">
+              <p class="label text-slate-500">After · one module owns the run file</p>
+              <div class="h-10 border-l-4 border-slate-300 bg-slate-50 px-3 flex items-center text-xs text-slate-500"><span class="label">start · stop · runnable · preflight</span></div>
+              <div class="seam"></div>
+              <div class="deep rounded-md px-4 py-6 space-y-2 border-2 border-slate-900">
+                <p class="label">run file module</p>
+                <p class="text-xs text-slate-300">entries · compose project of an entry · listener of a port · move a port · restore a moved port</p>
+              </div>
+              <div class="h-8 px-3 flex items-center text-xs font-mono text-slate-500">.claude/launch.json</div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-2 gap-6 text-sm">
+            <div><dt class="label text-slate-500">Problem</dt><dd>The run file's shape, what counts as a compose entry and how a dev server's folder is found live in four scripts in two languages, and a moved port is written by one and guessed back by another.</dd></div>
+            <div><dt class="label text-slate-500">Solution</dt><dd>One module reads and writes the run file and answers "whose dev server holds this port"; start, stop, runnable and preflight call it.</dd></div>
+          </dl>
+          <ul class="text-sm list-disc pl-5 space-y-1">
+            <li>locality: compose rule in one place</li>
+            <li>moved port: written and restored together</li>
+            <li>interface shrinks to five questions</li>
+            <li>stop logic testable without a heredoc</li>
+          </ul>
+          <div class="rounded-md bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900">ADR-0003 names no owner for the run file; ADR-0006 records the start.py ↔ preflight.sh coupling this would retire. Not Strong: its tests need <span class="font-mono">lsof</span> on macOS, and the module would sit in two skills as a shared copy.</div>
+        </article>
+
+        <article id="fixtures" class="rounded-xl border border-slate-200 bg-white p-8 space-y-6 shadow-sm">
+          <div class="space-y-3">
+            <h2 class="font-serif text-2xl">3 · Test files build a checkout with one fixture</h2>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="rounded-full bg-amber-500 px-3 py-1 text-white">Worth exploring</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">in-process</span>
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-1">
+            <li>tests/lib.sh</li>
+            <li>tests/test-worktree.sh · test-prune-worktrees.sh · test-preflight.sh</li>
+            <li>tests/test-decision-note.sh · test-settings.sh · test-tickets.sh · live-send.sh</li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 p-4">
+              <p class="label text-slate-500 mb-3">Before · helpers per test file</p>
+              <div class="flex items-end gap-3 h-64">
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="bg-red-100 border border-red-400 h-[38%] flex items-center justify-center text-[10px] text-center px-1">g · new_checkout · wt · commit · push · merged · ticket · is</div><div class="bg-slate-200 border border-slate-400 h-[62%] flex items-center justify-center label">test-worktree</div></div>
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="bg-red-100 border border-red-400 h-[30%] flex items-center justify-center text-[10px] text-center px-1">g · new_checkout · wt · commit · push · merged</div><div class="bg-slate-200 border border-slate-400 h-[45%] flex items-center justify-center label">test-prune</div></div>
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="bg-red-100 border border-red-400 h-[26%] flex items-center justify-center text-[10px] text-center px-1">g · new_checkout · ticket · is · exits</div><div class="bg-slate-200 border border-slate-400 h-[48%] flex items-center justify-center label">test-preflight</div></div>
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="deep h-[40%] flex items-center justify-center label">lib.sh</div></div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-4">
+              <p class="label text-slate-500 mb-3">After · the fixture module absorbs them</p>
+              <div class="flex items-end gap-3 h-64">
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="bg-slate-200 border border-slate-400 h-[62%] flex items-center justify-center label">test-worktree</div></div>
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="bg-slate-200 border border-slate-400 h-[45%] flex items-center justify-center label">test-prune</div></div>
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="bg-slate-200 border border-slate-400 h-[48%] flex items-center justify-center label">test-preflight</div></div>
+                <div class="flex-1 flex flex-col justify-end h-full"><div class="deep h-[72%] flex flex-col items-center justify-center text-center px-1"><span class="label">lib.sh</span><span class="text-[10px] text-slate-300 mt-1">checkout with origin · commit · merged PR · ticket files · failing gh · exact output</span></div></div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-2 gap-6 text-sm">
+            <div><dt class="label text-slate-500">Problem</dt><dd>Nine helpers (a checkout with an origin, a ticket worktree, a commit, a merged PR, ticket files, a failing gh, an exact-output check) are written again in two or three test files and have drifted apart.</dd></div>
+            <div><dt class="label text-slate-500">Solution</dt><dd>The fixture module in <span class="font-mono">tests/lib.sh</span> grows those builders and checks; the test files call them.</dd></div>
+          </dl>
+          <ul class="text-sm list-disc pl-5 space-y-1">
+            <li>leverage: one builder, seven test files</li>
+            <li>locality: git fixture rules change once</li>
+            <li>new script tests start shorter</li>
+          </ul>
+          <div class="rounded-md bg-slate-50 border border-slate-200 px-4 py-2 text-sm text-slate-700">Not Strong: the copies differ on purpose in places (a numbered commit, a push with or without upstream), so the merged builders need options, and the gain is in tests only.</div>
+        </article>
+
+        <article id="board-lookup" class="rounded-xl border border-slate-200 bg-white p-8 space-y-6 shadow-sm">
+          <div class="space-y-3">
+            <h2 class="font-serif text-2xl">4 · The board step asks the project lookup</h2>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="rounded-full bg-slate-500 px-3 py-1 text-white">Speculative</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">local-substitutable</span>
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-1">
+            <li>skills/*/board.sh <span class="text-slate-400">create</span></li>
+            <li>skills/*/project.sh <span class="text-slate-400">report</span></li>
+            <li>skills/*/settings.sh · worktree.sh · ticket-files.sh <span class="text-slate-400">main checkout of a folder</span></li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="rounded-lg border border-slate-200 p-4 space-y-3">
+              <p class="label text-slate-500">Before · the same fallbacks twice</p>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="border border-slate-400 p-3 space-y-1"><p class="label">project.sh</p><p>main checkout</p><p>repo: setting, else origin</p><p>owner: setting, else repo's</p><p>key · number</p></div>
+                <div class="border border-red-400 bg-red-50 p-3 space-y-1"><p class="label">board.sh create</p><p>main checkout</p><p>repo: setting, else origin</p><p>owner: setting, else repo's</p><p>key · number</p></div>
+              </div>
+              <p class="text-slate-500">tickets.sh and preflight.sh already read project.sh's lines.</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-4 space-y-3">
+              <p class="label text-slate-500">After · one lookup, read by all</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="border border-slate-300 p-2 label">tickets.sh</div><div class="border border-slate-300 p-2 label">preflight.sh</div><div class="border border-slate-300 p-2 label">board.sh</div>
+              </div>
+              <div class="seam"></div>
+              <div class="deep rounded-md p-4 border-2 border-slate-900"><p class="label">project.sh</p><p class="text-slate-300 mt-1">dir · repo · owner · key · number, also before the settings file exists</p></div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-2 gap-6 text-sm">
+            <div><dt class="label text-slate-500">Problem</dt><dd><span class="font-mono">board.sh create</span> works out the main checkout, repo, owner, key and Project number with its own copy of the rules <span class="font-mono">project.sh</span> prints.</dd></div>
+            <div><dt class="label text-slate-500">Solution</dt><dd><span class="font-mono">board.sh</span> reads the lookup's lines, which first have to name the repo before a settings file exists.</dd></div>
+          </dl>
+          <ul class="text-sm list-disc pl-5 space-y-1">
+            <li>locality: fallback rules in one module</li>
+            <li>board.sh shrinks to gh calls</li>
+          </ul>
+          <div class="rounded-md bg-slate-50 border border-slate-200 px-4 py-2 text-sm text-slate-700">Speculative: it widens the lookup's interface (lines after <span class="font-mono">board: none</span>) that three SKILL.md files read, and candidate 1 already removes the copied URL parsing.</div>
+        </article>
+
+        <article id="safe-commits" class="rounded-xl border border-slate-200 bg-white p-8 space-y-6 shadow-sm">
+          <div class="space-y-3">
+            <h2 class="font-serif text-2xl">5 · "Commits are safe" is asked in one place</h2>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="rounded-full bg-slate-500 px-3 py-1 text-white">Speculative</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">in-process</span>
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-1">
+            <li>skills/{work,send}/worktree.sh <span class="text-slate-400">cmd_ensure, cmd_finish, delete_session_branches_without_worktree, verdict</span></li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="rounded-lg border border-slate-200 p-4 space-y-2">
+              <p class="label text-slate-500">Before · four call sites compose the rule</p>
+              <div class="border border-slate-400 p-2"><span class="label">ensure</span> unpushed(session branch, ticket branch)</div>
+              <div class="border border-slate-400 p-2"><span class="label">finish</span> unpushed, then github and merged_pr</div>
+              <div class="border border-slate-400 p-2"><span class="label">session branches</span> unpushed only</div>
+              <div class="border border-red-400 bg-red-50 p-2"><span class="label">prune verdict</span> unpushed, ticket-branch exception, fetch error, merged_pr; reason in a global <span class="font-mono">why</span></div>
+            </div>
+            <div class="rounded-lg border border-slate-200 p-4 space-y-2">
+              <p class="label text-slate-500">After · one question with a reason</p>
+              <div class="border border-slate-300 p-2 text-slate-500"><span class="label">ensure · finish · session branches · prune</span></div>
+              <div class="seam"></div>
+              <div class="deep rounded-md p-4 border-2 border-slate-900 space-y-2">
+                <p class="label">safe? &rarr; yes, or the reason</p>
+                <div class="border border-slate-500 p-2 text-slate-300">(a) every commit on an origin ref</div>
+                <div class="border border-slate-500 p-2 text-slate-300">(b) tip is a merged PR's head</div>
+              </div>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-2 gap-6 text-sm">
+            <div><dt class="label text-slate-500">Problem</dt><dd>The rule of ADR-0001 is assembled from <span class="font-mono">unpushed</span> and <span class="font-mono">merged_pr</span> at four sites, each with its own exceptions.</dd></div>
+            <div><dt class="label text-slate-500">Solution</dt><dd>One function answers "safe by (a), by (b), or why not" for a branch; the four sites ask it.</dd></div>
+          </dl>
+          <ul class="text-sm list-disc pl-5 space-y-1">
+            <li>locality: ADR-0001 maps to one function</li>
+            <li>script tests survive unchanged</li>
+          </ul>
+          <div class="rounded-md bg-slate-50 border border-slate-200 px-4 py-2 text-sm text-slate-700">Speculative: the sites differ by design (a ticket branch counts by (b) only when pruning), so one function may end up with a flag per caller. Stays inside ADR-0001.</div>
+        </article>
+
+        <article id="project-page" class="rounded-xl border border-slate-200 bg-white p-8 space-y-6 shadow-sm">
+          <div class="space-y-3">
+            <h2 class="font-serif text-2xl">6 · The decision note finds its project page through the vault lookup</h2>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="rounded-full bg-slate-500 px-3 py-1 text-white">Speculative</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">local-substitutable</span>
+            </div>
+          </div>
+          <ul class="font-mono text-sm text-slate-700 space-y-1">
+            <li>skills/send/decision-note.sh</li>
+            <li>skills/wiki/vault-lookup.sh</li>
+            <li>skills/*/project.sh <span class="text-slate-400">norm</span></li>
+          </ul>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <p class="label text-slate-500 mb-2">Before</p>
+              <pre class="mermaid">
+flowchart LR
+  D["decision-note.sh"] --> L1["name rule and loop over<br/>the vault's project pages"]
+  V["vault-lookup.sh"] --> L2["name rule and loop over<br/>the vault's project pages"]
+  P["project.sh --name"] --> L3["name rule and loop over<br/>the projects root"]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class L1 leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <p class="label text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  D["decision-note.sh"] --> V["vault-lookup.sh<br/>project page by name"]
+  W["the wiki skill"] --> V
+  P["project.sh --name"] --> L3["the projects root"]
+  classDef deep fill:#0f172a,stroke:#0f172a,stroke-width:3px,color:#f8fafc;
+  class V deep
+              </pre>
+            </div>
+          </div>
+          <dl class="grid md:grid-cols-2 gap-6 text-sm">
+            <div><dt class="label text-slate-500">Problem</dt><dd>The decision note matches a project name to its page with its own copy of the vault lookup's loop and name rule.</dd></div>
+            <div><dt class="label text-slate-500">Solution</dt><dd><span class="font-mono">decision-note.sh</span> asks a copy of <span class="font-mono">vault-lookup.sh</span> beside it.</dd></div>
+          </dl>
+          <ul class="text-sm list-disc pl-5 space-y-1">
+            <li>locality: page matching in one module</li>
+            <li>one more shared copy to guard</li>
+          </ul>
+          <div class="rounded-md bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900">ADR-0007 records the name rule in three scripts on purpose; twelve lines move, so the friction is small.</div>
+        </article>
+      </section>
+
+      <section id="top-recommendation" class="rounded-xl deep p-10 space-y-4">
+        <p class="label text-emerald-300">Top recommendation</p>
+        <h2 class="font-serif text-3xl">One reading of the origin</h2>
+        <p class="text-slate-200 max-w-3xl">Strong. It is the only candidate where the copies already give different answers in shipped scripts: a customer repo behind an SSH alias gets the settings file pushed, and a merged PR is not looked up when the host is spelled <span class="font-mono">GitHub.com</span>. The fix is one small module with four callers, and every test of it runs without macOS.</p>
+        <a href="#origin" class="inline-block rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-900">See the card</a>
+      </section>
+    </main>
+  </body>
+</html>

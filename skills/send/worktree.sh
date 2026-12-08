@@ -12,8 +12,8 @@ reaches into the main checkout; only the removal of a worktree runs from the mai
 
 Two rules hold for all three:
 - Commits are safe (a) when every one of them is on an `origin` ref, or (b) when the branch
-  tip is the head commit of a merged PR (looked up with gh, only when origin's URL is on
-  github.com).
+  tip is the head commit of a merged PR (looked up with gh, only when origin.sh, the script
+  beside this one, prints `github: yes`).
 - A session holds a worktree when its cwd, as `claude agents --json --all` lists it, is the
   worktree or a folder in it.
 
@@ -92,13 +92,14 @@ error_line() { local l; l=$(grep -m1 -E '^(fatal|error): ' <<<"$1") || l=$(head 
 shell_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s\n' "$1"; fi; }
 
 layout() {
-  local common url
+  local common lookup
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || fail "$PWD is not in a git checkout"
   dir=$(cd "$(dirname "$common")" && pwd -P)
   top=$(cd "$(git rev-parse --show-toplevel)" && pwd -P)
-  origin=0; github=0
-  url=$(git remote get-url origin 2>/dev/null) && origin=1
-  case ${url:-} in *github.com[:/]*) github=1 ;; esac
+  lookup=$(bash "$here/origin.sh")
+  origin=1; github=0
+  case $(sed -n 's/^host: //p' <<<"$lookup") in ''|none) origin=0 ;; esac
+  ! grep -qx 'github: yes' <<<"$lookup" || github=1
   errf=$(mktemp); trap 'rm -f "$errf"' EXIT
 }
 

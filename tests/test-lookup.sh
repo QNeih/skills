@@ -86,16 +86,10 @@ git -C "$PROJECTS_ROOT/local" remote add origin "$FIX/local.git"
 out=$(lookup "$PROJECTS_ROOT/local")
 expect "local path origin: the path is the host" "$out" "host: $FIX/local.git"
 expect "local path origin: no PR, despite the repo setting" "$out" "pr: no"
-git -C "$PROJECTS_ROOT/local" remote set-url origin file:///srv/git/local.git
-expect "file URL origin: the path is the host" "$(lookup "$PROJECTS_ROOT/local")" "host: /srv/git/local.git"
 git -C "$PROJECTS_ROOT/local" remote set-url origin ssh://git@gitlab.example.com:2222/team/local.git
 out=$(lookup "$PROJECTS_ROOT/local")
-expect "ssh URL with user and port: host" "$out" "host: gitlab.example.com"
-expect "ssh URL off github.com: no PR" "$out" "pr: no"
-git -C "$PROJECTS_ROOT/local" remote set-url origin https://GitHub.com/QNeih/local.git
-expect "host in upper case: lower-cased, PR" "$(lookup "$PROJECTS_ROOT/local")" "pr: yes"
-git -C "$PROJECTS_ROOT/local" remote set-url origin https://user@dev.azure.com/org/proj/_git/local
-expect "https URL with user: host" "$(lookup "$PROJECTS_ROOT/local")" "host: dev.azure.com"
+expect "origin off github.com: host" "$out" "host: gitlab.example.com"
+expect "origin off github.com: no PR" "$out" "pr: no"
 
 fixture_project_flat construct "board: jira" "key: CON"
 out=$(lookup "$PROJECTS_ROOT/construct")
