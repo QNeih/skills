@@ -24,6 +24,10 @@ _Avoid_: prefix, project code
 `.claude/project.md` in a project's main checkout. Its front matter names the board, the Project's number and owner, the key, and per-project choices such as the board states, whether follow-ups are filed as tickets, and the Sentry projects. Committed in my own repos; in a customer repo (origin's owner is someone else) it stays on this machine and is never committed.
 _Avoid_: project note, wiki settings, config
 
+**Origin**:
+The git remote named `origin` of a project's checkout, where its branches are pushed. Its URL names a host and, on that host, an owner and a repo. The project is on GitHub when the host is `github.com`: only then does it take a PR, and only then is a merged PR looked up. `origin.sh` is the one script that reads the URL.
+_Avoid_: remote, upstream
+
 **Run file**:
 `.claude/launch.json` in a project: the one list of what to start so the project shows its current state, each entry a command and, for a server, its port.
 _Avoid_: launch config, start script
