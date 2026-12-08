@@ -30,7 +30,8 @@ Stand-ins, first on PATH
   fixture_origin_url              a git whose `remote get-url origin` prints the text of the file
                                   $ORIGIN_URL while that file exists; every other call, fetch and push
                                   included, runs the real git. So an origin reads as a GitHub URL while
-                                  it is a local bare remote.
+                                  it is a local bare remote. While GIT_LOG is set, each call's folder
+                                  and arguments, tab-separated, go to that file.
   fixture_claude                  a claude whose `agents` prints the file $CLAUDE_AGENTS (a JSON list of
                                   sessions, empty at first). It fails while CLAUDE_FAIL is set, fails
                                   once when the file $CLAUDE_FAIL_ONCE exists, and exits with $CLAUDE_EXIT
@@ -137,6 +138,7 @@ fixture_origin_url() {
   mkdir -p "$FIX/bin"
   cat > "$FIX/bin/git" <<SH
 #!/usr/bin/env bash
+[ -z "\${GIT_LOG:-}" ] || printf '%s\t%s\n' "\$PWD" "\$*" >> "\$GIT_LOG"
 case "\$*" in *"remote get-url origin") [ ! -f "$ORIGIN_URL" ] || { cat "$ORIGIN_URL"; exit 0; } ;; esac
 exec "$real" "\$@"
 SH

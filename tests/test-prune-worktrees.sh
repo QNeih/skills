@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/lib.sh"
-fixture_new; fixture_gh; fixture_claude
+fixture_new; fixture_gh; fixture_claude; fixture_origin_url
 prune() { bash "$REPO_DIR/skills/work/worktree.sh" prune "$@"; }
 
 mkdir -p "$FIX/failbin"; printf '#!/usr/bin/env bash\necho "gh: not logged in" >&2; exit 1\n' > "$FIX/failbin/gh"; chmod +x "$FIX/failbin/gh"
@@ -23,8 +23,11 @@ commit() { echo x > "$1/work.txt"; g -C "$1" add work.txt; g -C "$1" commit -q -
 push() { git -C "$1" push -q origin HEAD; }
 merged() { gh_can "pr list --head $2 --state merged" "[{\"headRefOid\":\"$(git -C "$1" rev-parse HEAD)\"}]"; }
 has_branch() { git -C "$c" rev-parse -q --verify "refs/heads/$1" >/dev/null; }
+on_github() { echo "https://github.com/acme/$1.git" > "$ORIGIN_URL"; }
+on_azure() { echo "https://dev.azure.com/acme/Shop/_git/$1" > "$ORIGIN_URL"; }
+own_origin_url() { rm -f "$ORIGIN_URL"; }
 
-new_checkout acme "$FIX/github.com"
+new_checkout acme "$FIX/origins"; on_github acme
 c="$PROJECTS_ROOT/acme"; w="$c/.claude/worktrees"
 gh_can 'pr list --head' '[]'
 wt "$c" ACM-1 feature/ACM-1; commit "$w/ACM-1"; push "$w/ACM-1"                      # open ticket, all pushed
@@ -132,7 +135,7 @@ expect "no sessions: finished worktree removed" "$out" "removed: $w/ACM-20"
 git worktree unlock "$w/ACM-8"
 expect "unlocked: removed" "$(prune)" "removed: $w/ACM-8"
 
-new_checkout devops "$FIX/dev.azure.test"
+new_checkout devops "$FIX/origins"; on_azure devops
 c="$PROJECTS_ROOT/devops"; w="$c/.claude/worktrees"
 wt "$c" 1234 feature/1234; commit "$w/1234"; push "$w/1234"; merged "$w/1234" feature/1234
 wt "$c" agent-b1 worktree-agent-b1; commit "$w/agent-b1"; push "$w/agent-b1"
@@ -144,13 +147,13 @@ expect "other host: pushed non-ticket worktree removed" "$out" "removed: $w/agen
 expect "other host: unpushed non-ticket worktree kept, no lookup failure" "$out" "kept: $w/agent-b2 — not finished"
 [ ! -s "$GH_LOG" ] && ! grep -q 'PR lookup' <<<"$out" && pass "other host: gh never called" || { fail "other host: gh never called"; cat "$GH_LOG"; }
 
-new_checkout gone "$FIX/github.com"
+new_checkout gone "$FIX/origins"; on_github gone
 c="$PROJECTS_ROOT/gone"; w="$c/.claude/worktrees"
 wt "$c" agent-g1 worktree-agent-g1; commit "$w/agent-g1"; push "$w/agent-g1"
 wt "$c" GON-2 feature/GON-2; commit "$w/GON-2"; merged "$w/GON-2" feature/GON-2
 wt "$c" GON-3 --detach
 wt "$c" GON-4 feature/GON-4; commit "$w/GON-4"; push "$w/GON-4"
-git -C "$c" remote set-url origin "$FIX/github.com/missing.git"
+git -C "$c" remote set-url origin "$FIX/origins/missing.git"
 out=$(cd "$c" && prune); rc=$?
 [ $rc -eq 0 ] && pass "fetch fails: exit 0" || fail "fetch fails: exit 0, got $rc"
 grep -q "^kept: $w/agent-g1 — fetch failed: .*missing.git" <<<"$out" && pass "fetch fails: pushed non-ticket worktree kept, git's message named" || { fail "fetch fails: pushed non-ticket worktree kept, git's message named"; echo "$out"; }
@@ -158,7 +161,7 @@ grep -q "^kept: $w/GON-3 — fetch failed: " <<<"$out" && pass "fetch fails: det
 expect "fetch fails: merged PR at the branch tip still finishes" "$out" "removed: $w/GON-2"
 expect "fetch fails: a ticket branch does not depend on the fetch" "$out" "kept: $w/GON-4 — not finished"
 
-fixture_repo "$PROJECTS_ROOT/local"
+fixture_repo "$PROJECTS_ROOT/local"; own_origin_url
 c="$PROJECTS_ROOT/local"; w="$c/.claude/worktrees"
 wt "$c" x worktree-x
 expect "no origin: kept" "$(cd "$c" && prune)" "kept: $w/x — not finished"

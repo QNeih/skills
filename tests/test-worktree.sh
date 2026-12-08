@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/lib.sh"
-fixture_new; fixture_gh; fixture_claude
+fixture_new; fixture_gh; fixture_claude; fixture_origin_url
 ensure() { (cd "$1" && shift && bash "$REPO_DIR/skills/work/worktree.sh" ensure "$@" 2>&1); }
 finish() { (cd "$1" && shift && bash "$REPO_DIR/skills/send/worktree.sh" finish "$@" 2>&1); }
 
-REAL_GIT=$(command -v git)
-cat > "$FIX/bin/git" <<SH
-#!/usr/bin/env bash
-[ -z "\${GIT_LOG:-}" ] || printf '%s\t%s\n' "\$PWD" "\$*" >> "\$GIT_LOG"
-exec "$REAL_GIT" "\$@"
-SH
-chmod +x "$FIX/bin/git"
 stays_in() { [ -s "$1" ] && ! grep -q "^$2"$'\t' "$1" && ! grep -qE $'\t''(.* )?-C( |$)' "$1"; }
 mkdir -p "$FIX/failbin"; printf '#!/usr/bin/env bash\necho "gh: not logged in" >&2; exit 1\n' > "$FIX/failbin/gh"; chmod +x "$FIX/failbin/gh"
 
@@ -30,7 +23,7 @@ commit() { N=$((N + 1)); echo "$N" > "$1/work.txt"; g -C "$1" add work.txt; g -C
 push() { git -C "$1" push -q -u origin HEAD; }
 origin_moves() {
   local e="$FIX/elsewhere-$(basename "$1")"
-  [ -d "$e" ] || git clone -q -b main "$(git -C "$1" remote get-url origin)" "$e"
+  [ -d "$e" ] || git clone -q -b main "$(git -C "$1" config --get remote.origin.url)" "$e"
   git -C "$e" fetch -q origin; git -C "$e" checkout -q -B "$2" "origin/$2"
   g -C "$e" commit -q --allow-empty -m "moved $2"; git -C "$e" push -q origin "$2"
 }
@@ -45,8 +38,12 @@ on_origin() { git -C "$remote" rev-parse -q --verify "refs/heads/$1" >/dev/null;
 is() { [ "$2" = "$3" ] && pass "$1" || { fail "$1"; printf '     want:\n%s\n     got:\n%s\n' "$3" "$2"; }; }
 gh_can 'pr list --head' '[]'
 
-new_checkout acme "$FIX/github.com"
-c="$PROJECTS_ROOT/acme"; w="$c/.claude/worktrees"; remote="$FIX/github.com/acme.git"
+on_github() { echo "https://github.com/acme/$1.git" > "$ORIGIN_URL"; }
+on_azure() { echo "https://dev.azure.com/acme/Shop/_git/$1" > "$ORIGIN_URL"; }
+own_origin_url() { rm -f "$ORIGIN_URL"; }
+
+new_checkout acme "$FIX/origins"; on_github acme
+c="$PROJECTS_ROOT/acme"; w="$c/.claude/worktrees"; remote="$FIX/origins/acme.git"
 printf '.scratch/\n.handoffs/\n' > "$c/.gitignore"; g -C "$c" add .gitignore; g -C "$c" commit -q -m ignore; git -C "$c" push -q origin main
 git -C "$c" checkout -q -b develop; g -C "$c" commit -q --allow-empty -m "develop work"; git -C "$c" push -q origin develop
 git -C "$c" checkout -q main; git -C "$c" branch -q -D develop
@@ -156,7 +153,7 @@ out=$(ensure "$c" --id ACM-20 --branch feature/ACM-20 --base main); rc=$?
 [ $rc -eq 1 ] && grep -q '^error: ' <<<"$out" && pass "folder that is no worktree: exit 1 with an error" || { fail "folder that is no worktree: exit 1 with an error"; echo "$out"; }
 [ "$(git -C "$c" branch --show-current)" = main ] && ! has_branch feature/ACM-20 && pass "folder that is no worktree: no branch cut" || fail "folder that is no worktree: no branch cut"
 
-fixture_repo "$PROJECTS_ROOT/local"
+fixture_repo "$PROJECTS_ROOT/local"; own_origin_url
 c="$PROJECTS_ROOT/local"; w="$c/.claude/worktrees"
 git -C "$c" checkout -q -b develop; g -C "$c" commit -q --allow-empty -m "develop work"; git -C "$c" checkout -q main
 is "no origin: cut from the local base, no push" "$(ensure "$c" --id 2 --branch bugfix/2 --base develop)" "created: $w/2
@@ -164,9 +161,9 @@ created: branch bugfix/2 from develop
 worktree: $w/2"
 git -C "$c" merge-base --is-ancestor develop bugfix/2 2>/dev/null && pass "no origin: the branch holds the base's commits" || fail "no origin: the branch holds the base's commits"
 
-new_checkout gone "$FIX/github.com"
+new_checkout gone "$FIX/origins"; on_github gone
 c="$PROJECTS_ROOT/gone"; w="$c/.claude/worktrees"
-git -C "$c" remote set-url origin "$FIX/github.com/missing.git"
+git -C "$c" remote set-url origin "$FIX/origins/missing.git"
 out=$(ensure "$c" --id GON-1 --branch feature/GON-1 --base main); rc=$?
 [ $rc -eq 1 ] && grep -q '^error: fetch failed: .*missing.git' <<<"$out" && pass "fetch fails: exit 1, git's message named" || { fail "fetch fails: exit 1, git's message named"; echo "$out"; }
 [ ! -e "$w/GON-1" ] && ! has_branch feature/GON-1 && pass "fetch fails: nothing created" || fail "fetch fails: nothing created"
@@ -180,8 +177,8 @@ expect "no git checkout: named" "$out" "error: $FIX is not in a git checkout"
 out=$(cd "$c" && bash "$REPO_DIR/skills/work/worktree.sh" remove 2>&1); rc=$?
 [ $rc -eq 1 ] && grep -q '^error: ' <<<"$out" && pass "unknown subcommand: exit 1 with an error" || fail "unknown subcommand: exit 1 with an error"
 
-new_checkout ship "$FIX/github.com"
-c="$PROJECTS_ROOT/ship"; w="$c/.claude/worktrees"; remote="$FIX/github.com/ship.git"
+new_checkout ship "$FIX/origins"; on_github ship
+c="$PROJECTS_ROOT/ship"; w="$c/.claude/worktrees"; remote="$FIX/origins/ship.git"
 
 git -C "$c" checkout -q -b feature/SHP-13; commit "$c"; push "$c"; ticket "$c" SHP-13 feature/SHP-13
 origin_moves "$c" main
@@ -357,7 +354,7 @@ out=$(finish "$c" --id SHP-1); rc=$?
 [ $rc -eq 1 ] && pass "no base: exit 1" || fail "no base: exit 1, got $rc"
 expect "no base: named" "$out" "error: finish needs --base"
 
-new_checkout devops "$FIX/dev.azure.test"
+new_checkout devops "$FIX/origins"; on_azure devops
 c="$PROJECTS_ROOT/devops"; w="$c/.claude/worktrees"
 wt "$c" 77 feature/77; commit "$w/77"
 : > "$GH_LOG"

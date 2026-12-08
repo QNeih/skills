@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/lib.sh"
 SK="$REPO_DIR/skills/work"
-fixture_new
+fixture_new; fixture_origin_url
 S() { bash "$SK/settings.sh" "$@"; }
 G() { git -C "$1" -c user.name=t -c user.email=t@acme.test "${@:2}"; }
 settings() { cat "$1/.claude/project.md"; }
@@ -193,8 +193,7 @@ G "$P12" branch -m master
 fixture_origin "$P12"
 expect "master fallback: publishes from master" "$(S publish "$P12" key MST)" "published: $P12/.claude/project.md"
 
-for url in https://github.com/acme-corp/shop.git git@github.com:acme-corp/shop.git \
-    https://acme-corp@dev.azure.com/acme-corp/Shop/_git/shop; do
+for url in https://github.com/acme-corp/shop.git gh-work:acme-corp/shop.git; do
   P13="$PROJECTS_ROOT/customer"; rm -rf "$P13"
   fixture_project_flat customer 'board: github'
   git -C "$P13" remote add origin "$url"
@@ -207,13 +206,14 @@ done
 P14="$PROJECTS_ROOT/own"
 fixture_project_flat own 'board: github'
 fixture_origin "$P14"
-git -C "$P14" config url."$FIX/origin-own.git".insteadOf https://github.com/qneih/own.git
-git -C "$P14" remote set-url origin https://github.com/qneih/own.git
-expect "own repo: published" "$(S publish "$P14" key OWN)" "published: $P14/.claude/project.md"
+echo https://github.com/qneih/own.git > "$ORIGIN_URL"
+expect "own repo, owner in another case: published" "$(S publish "$P14" key OWN)" "published: $P14/.claude/project.md"
 expect "own repo: origin has it" "$(git --git-dir="$FIX/origin-own.git" show main:.claude/project.md)" "key: OWN"
-git -C "$P13" config url."$FIX/does-not-exist.git".insteadOf https://github.com/acme-corp/shop.git
-git -C "$P13" remote set-url origin https://github.com/acme-corp/shop.git
-expect "OWN_OWNERS: another owner counts as own" "$(OWN_OWNERS=acme-corp S publish "$P13" key CUS2 | cut -d: -f1)" "could not fix"
+git -C "$P13" remote set-url origin "$FIX/does-not-exist.git"
+echo https://github.com/acme-corp/shop.git > "$ORIGIN_URL"
+expect "OWN_OWNERS: without it the owner is a customer" "$(S publish "$P13" key CUS2 | cut -d: -f1)" "not published"
+expect "OWN_OWNERS: another owner counts as own" "$(OWN_OWNERS=acme-corp S publish "$P13" key CUS3 | cut -d: -f1)" "could not fix"
+rm -f "$ORIGIN_URL"
 
 P7="$FIX/plain/proj"; mkdir -p "$P7"
 out=$(S publish "$P7" board jira)

@@ -9,8 +9,9 @@ PROJECT_DIR is the checkout, or any folder inside it.
       link to the code repo, the labels urgent, bug and hotfix in the code repo, and the settings
       file with board, project, key, and owner when it is not the repo's owner.
       <name> is the checkout folder's name. The code repo is the `repo` setting, else the
-      checkout's origin; it has to exist on GitHub. OWNER, the Project's owner, defaults to the
-      `owner` setting, else the repo's owner; KEY defaults to the `key` setting.
+      `repo:` line of origin.sh, next to this script; it has to exist on GitHub. OWNER, the
+      Project's owner, defaults to the `owner` setting, else the repo's owner; KEY defaults to
+      the `key` setting.
       The Project is found again by the `project` setting, else by its title, with or without
       the ` (<KEY>)` part: a title's key is taken over when no key is known, and a title
       without the key gets it added. A KEY given later, for a board that has none, is added to
@@ -39,11 +40,7 @@ main_dir() {
   fi
 }
 
-origin_repo() {
-  local u; u=$(git -C "$1" remote get-url origin 2>/dev/null) || return 0
-  u=${u%/}; u=${u%.git}
-  awk -F'[/:]' 'NF >= 2 { print $(NF-1) "/" $NF }' <<<"$u"
-}
+origin_repo() { bash "$here/origin.sh" "$1" | sed -n 's/^repo: //p'; }
 
 prop() { bash "$here/settings.sh" get "$1" "$2"; }
 set_line() { bash "$here/settings.sh" set "$dir" "$1" "$2" >/dev/null; }
