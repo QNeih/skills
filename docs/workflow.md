@@ -87,11 +87,6 @@ flowchart TD
     excuselist --> lockin
     deleted --> lockin
 
-    apply(["/apply"]):::cmd --> posting["Pick the sheet row,<br/>read the posting"] --> fit{"Core needs<br/>in my facts?"}
-    fit -- "no" --> skip{"Mark Skipped?"}:::gate
-    fit -- "yes" --> tailor["Tailor the CV, write the letter,<br/>build the PDFs"] --> reviewer["Reviewer checks both against<br/>facts, tailoring rules, posting"]
-    reviewer --> fixes{"Apply the fixes?"}:::gate --> handoff["PDFs to me, apply channel,<br/>salary expectation, NOTES.md"]
-    handoff --> applied{"Applied?"}:::gate --> markapplied["Row found anew, set Applied,<br/>read back; add the Stoa<br/>applications row"]
 
     classDef cmd fill:#2563eb,stroke:#1e40af,color:#fff
     classDef gate fill:#facc15,stroke:#a16207,color:#000

@@ -7,7 +7,6 @@ Audit of 2026-11-21, covering this repo's skills only; an overlap with an instal
 | `add-context` | remove | The brain takes all project context; the shared wiki is fed from the brain daily. | Skill, script test and README row removed. BGH-Proto's `context/` moves into the brain (BGH-55). |
 | `ask` | remove | Plan mode and plain questions answer codebase questions just as well. | Skill and README row removed. |
 | `build` | change | Named a vault board as the parent ticket's home; boards are GitHub Projects or Jira now. | Fixed: names the board as a GitHub Project or Jira. |
-| `cv-update` | keep | Still the weekly CV check; no overlap. | none |
 | `dashboard` | keep | Still the one way to open the dashboard; no overlap. | none |
 | `dependabot-review` | keep | Still needed for Dependabot PRs; no overlap. | none |
 | `new-project` | change | No vault board is left to migrate, and every project's board is a GitHub Project. | Vault-board migration script, its script test and its spec section removed. Creates a GitHub board without the board question when the code is on GitHub; another host gets its tracker link (SKL-79). |

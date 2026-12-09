@@ -43,8 +43,6 @@ flowchart TD
 | | `delete-comment` | Deletes a repo's code comments: usage goes into `--help`, reasons into ADRs, hacks onto the board, and a ratchet lets the count only drop. |
 | **Setup** | `new-project` | Sets up a project: folder, code repo, board and sidebar group; creates only what's missing. |
 | | `wiki` | Gives a project a wiki in my second brain, fed once a day from the project's notes. |
-| **Personal** | `apply` | Prepares one job application from my job sheet: tailored CV and letter, checked by a reviewer. |
-| | `cv-update` | Weekly: checks my GitHub work against my CV and asks before editing it. |
 
 ## Install
 
