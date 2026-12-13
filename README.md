@@ -41,7 +41,7 @@ flowchart TD
 | **Maintenance** | `sentry-fix` | Fixes Sentry errors, one worktree each, and opens draft PRs. |
 | | `dependabot-review` | Checks every open Dependabot PR in parallel: does it break the build or change behaviour. |
 | | `delete-comment` | Deletes a repo's code comments: usage goes into `--help`, reasons into ADRs, hacks onto the board, and a ratchet lets the count only drop. |
-| **Setup** | `new-project` | Sets up a project: folder, code repo, board and sidebar group; creates only what's missing. |
+| **Setup** | `new-project` | Sets up a project: folder, code repo and board; creates only what's missing. |
 | | `wiki` | Gives a project a wiki in my second brain, fed once a day from the project's notes. |
 
 ## Install

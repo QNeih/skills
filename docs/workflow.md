@@ -21,7 +21,7 @@ flowchart TD
     runfile -- "yes" --> startall["Start every entry detached;<br/>open the first entry with a port"]
 
     newproject(["/new-project"]):::cmd --> repo["Folder and git, code repo"] --> host{"Board?"}
-    host -- "board exists: kept" --> setup["Sidebar group"]
+    host -- "board exists: kept" --> setup["Board ready"]
     host -- "code on GitHub" --> ghboard["GitHub board"] --> boardkey{"Key: suggested,<br/>another or none?"}:::gate --> setup
     host -- "code on another host" --> trackerlink{"Tracker link?"}:::gate --> setup
     setup --> plan{"Empty project:<br/>plan it?"}:::gate

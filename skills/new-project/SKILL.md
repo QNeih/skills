@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: Set up a new or existing project — folder, code repo, board (GitHub, or the code host's tracker), sidebar group, optional brain wiki — creating only what's missing.
+description: Set up a new or existing project — folder, code repo, board (GitHub, or the code host's tracker), optional brain wiki — creating only what's missing.
 argument-hint: "[name | clone URL], or nothing for the current folder"
 disable-model-invocation: true
 ---
@@ -15,7 +15,7 @@ A project `x` is one private code repo. Its checkout is `<projects root>/x` (fla
 cd <folder> && PROJECTS_ROOT=<projects root> bash ${CLAUDE_SKILL_DIR}/project.sh [--name <name>]
 ```
 
-Keep a list of what you created and what was already there; step 6 prints it.
+Keep a list of what you created and what was already there; step 5 prints it.
 
 ## 1. Folder and repo
 
@@ -30,7 +30,7 @@ Then make what `<repo>` lacks:
 - No git (`git -C "<repo>" rev-parse` fails) → `git -C "<repo>" init`.
 - No origin (`git -C "<repo>" remote get-url origin` fails) → ask once "Owner for the new repo? (a GitHub user or org)", then `gh repo create <owner>/<name> --private --source "<repo>" --remote origin`.
 
-`<repo>` is its absolute path with symlinks resolved (`cd <repo> && pwd -P`) from here on.
+`<repo>` is its absolute path with symlinks resolved (`cd <repo> && pwd -P`) from here on. In the desktop app, `change_directory` to `<repo>` (load it with ToolSearch) unless the session already runs there; it takes effect when the turn ends, so keep using absolute paths.
 
 **Done when:** `git -C "<repo>" remote get-url origin` prints a URL: the one `<repo>` already had, or the new GitHub repo.
 
@@ -43,24 +43,13 @@ Run the lookup from `<repo>` and follow `${CLAUDE_SKILL_DIR}/BOARD.md`, with one
 
 **Done when:** the lookup prints `project: <name>` with a `board:` other than `none`, and for `github` also `number:` and `repo:`.
 
-## 3. Sidebar group
-
-Needs the desktop tools `create_group`, `move_sessions` and `change_directory` (load them with ToolSearch). Not available → this is the CLI: skip the step and say "Sidebar group skipped: not in the desktop app."
-
-1. `list_groups`. A group named `<square> - <name>` exists → use it.
-2. Else the square is the first of 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜ that no group name starts with. All taken → ask which one. `create_group` with name `<square> - <name>`.
-3. `move_sessions` with `session_ids: ["self"]` and the group's id, unless `get_session` `self` shows it is already in it.
-4. `change_directory` to `<repo>`, unless the session already runs there. It takes effect when the turn ends; keep using absolute paths.
-
-**Done when:** this session is in the group and moving to `<repo>`, or the step is skipped with the reason said.
-
-## 4. Specs
+## 3. Specs
 
 The project is empty when `<repo>` holds nothing but `.git` and `.claude/`. Then offer: "Plan it now? Type `/to-spec` for a small project or `/wayfinder` for a big one, here in this session." Not empty → no offer.
 
 **Done when:** the offer is made for an empty project, or it is not empty.
 
-## 5. Brain wiki
+## 4. Brain wiki
 
 `git -C "<vault>" remote get-url origin` fails → the vault is no brain: skip and say "Wiki skipped: `<vault>` is not a git repo with an origin."
 
@@ -68,8 +57,8 @@ Else ask once: "Add a brain wiki? (yes/no)". Yes → run `/wiki <name>`, which t
 
 **Done when:** `/wiki` has run, or the step is skipped with the reason said.
 
-## 6. Report
+## 5. Report
 
-Print what was created, what was already there, and what was skipped or stopped and why, one line each: folder, code repo, board, settings file, sidebar group, brain wiki.
+Print what was created, what was already there, and what was skipped or stopped and why, one line each: folder, code repo, board, settings file, brain wiki.
 
 **Done when:** the report is printed.
