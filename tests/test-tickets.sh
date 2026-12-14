@@ -172,8 +172,64 @@ fixture_repo "$PROJECTS_ROOT/bare"
 cd "$PROJECTS_ROOT/bare" || exit 1
 err=$(t list 2>&1) && fail "no settings: fails" || expect "no settings: says the board step has not run" "$err" "tickets.sh: no settings file $PROJECTS_ROOT/bare/.claude/project.md: the board step has not run"
 fixture_project_flat jira 'board: jira' 'key: CON'
-cd "$PROJECTS_ROOT/jira" && { err=$(t list 2>&1) && fail "jira board: fails" || expect "jira board: says so" "$err" "tickets.sh: board is jira, not github"; }
+cd "$PROJECTS_ROOT/jira" && { err=$(t list 2>&1) && fail "jira board: fails" || expect "jira board: says so" "$err" "tickets.sh: board is jira, not github or issues"; }
 fixture_project_flat half 'board: github' 'repo: QuinnNei/half'
 cd "$PROJECTS_ROOT/half" && { t list >/dev/null 2>&1 && fail "no Project number: fails" || pass "no Project number: fails"; }
 cd "$FIX" && { t list >/dev/null 2>&1 && fail "no project: fails" || pass "no project: fails"; }
+
+fixture_project_flat priv 'board: issues'
+git -C "$PROJECTS_ROOT/priv" remote add origin https://github.com/QuinnNei/priv.git
+cd "$PROJECTS_ROOT/priv" || exit 1
+pq() { printf 'api graphql -F owner=QuinnNei -F name=priv -F number=%s' "$1"; }
+gh_can 'issue list --repo QuinnNei/priv --state open -L 200 --json number,title,labels' '[
+ {"number":7,"title":"Newest plain","labels":[]},
+ {"number":5,"title":"Blocked","labels":[{"name":"urgent"}]},
+ {"number":4,"title":"Urgent free","labels":[{"name":"urgent"},{"name":"bug"}]},
+ {"number":2,"title":"Old plain","labels":[]}]'
+gh_can "$(pq 7)" "$(blk '')"
+gh_can "$(pq 5)" "$(blk '{"number":2,"state":"OPEN","repository":{"nameWithOwner":"QuinnNei/priv"}}')"
+gh_can "$(pq 4)" "$(blk '')"
+gh_can "$(pq 2)" "$(blk '{"number":1,"state":"CLOSED","repository":{"nameWithOwner":"QuinnNei/priv"}}')"
+: > "$GH_LOG"
+out=$(t list)
+expect "issues: list puts urgent first" "$(sed -n 1p <<<"$out")" $'4\turgent,bug\tUrgent free'
+expect "issues: list then lowest number" "$(sed -n 2p <<<"$out")" $'2\t\tOld plain'
+expect "issues: list ends with the newest" "$(sed -n 3p <<<"$out")" $'7\t\tNewest plain'
+expect "issues: list leaves out a ticket with an open blocker" "$(wc -l <<<"$out" | tr -d ' ')" "3"
+expect "issues: list reads the open issues of origin's repo" "$(gh_calls | head -1)" "issue list --repo QuinnNei/priv --state open -L 200 --json number,title,labels"
+grep -q '^project ' "$GH_LOG" && fail "issues: list reads no Project" || pass "issues: list reads no Project"
+
+gh_can 'issue view 4 --repo QuinnNei/priv --json number,title,body,labels,comments,state,url' '{"number":4,"title":"Urgent free","body":"Text","state":"OPEN","url":"https://github.com/QuinnNei/priv/issues/4","labels":[{"name":"urgent"}],"comments":[]}'
+: > "$GH_LOG"
+out=$(t show 4)
+expect "issues: show has an empty status" "$(jq -c .status <<<"$out")" '""'
+expect "issues: show has the title" "$(jq -r .title <<<"$out")" "Urgent free"
+expect "issues: show has the blockers" "$(jq -c .blockers <<<"$out")" '[]'
+grep -q '^project ' "$GH_LOG" && fail "issues: show reads no Project" || pass "issues: show reads no Project"
+
+: > "$GH_LOG"
+expect "issues: status says it changes nothing" "$(t status 4 "In Progress")" "4: unchanged, board: issues has no status"
+expect "issues: status makes no gh call" "$([ -z "$(gh_calls)" ] && echo none)" "none"
+
+gh_can 'issue create --repo QuinnNei/priv' 'https://github.com/QuinnNei/priv/issues/8'
+: > "$GH_LOG"
+expect "issues: create prints the number" "$(t create --title "New" --body "b" --label urgent)" "8"
+expect "issues: create files the issue" "$(gh_calls)" "issue create --repo QuinnNei/priv --title New --body b --label urgent"
+
+: > "$GH_LOG"
+expect "issues: close closes the issue" "$(t close 4 --comment "Merged in a PR")" "closed: 4"
+expect "issues: close comments" "$(gh_calls | tail -1)" "issue close 4 --repo QuinnNei/priv --comment Merged in a PR"
+
+bash "$REPO_DIR/skills/work/settings.sh" set . key PRV >/dev/null
+expect "issues: a key works as on a Project" "$(t status PRV-4 done)" "4: unchanged, board: issues has no status"
+
+fixture_project_flat lone 'board: issues'
+cd "$PROJECTS_ROOT/lone" || exit 1
+err=$(t list 2>&1) && fail "issues without a repo: fails" || expect "issues without a repo: says so" "$err" "tickets.sh: $PROJECTS_ROOT/lone/.claude/project.md needs repo: the checkout has no origin"
+fixture_project_flat named 'board: issues' 'repo: QuinnNei/other'
+cd "$PROJECTS_ROOT/named" || exit 1
+gh_can 'issue list --repo QuinnNei/other --state open -L 200 --json number,title,labels' '[]'
+: > "$GH_LOG"
+t list >/dev/null
+expect "issues: the repo setting names the repo" "$(gh_calls | head -1)" "issue list --repo QuinnNei/other --state open -L 200 --json number,title,labels"
 done_testing

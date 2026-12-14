@@ -5,7 +5,11 @@ Board operations on the project's GitHub board: every gh call the skills make on
 Run from inside the project (project.sh, next to this script, names the code repo, the Project's
 owner and number, and the key). A ticket is an issue in the code repo; <n> is its issue number.
 Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; output is always <n>.
-  tickets.sh list                      unblocked To do tickets, urgent first, then lowest number;
+`board: issues` in the settings file: the board is the code repo's issues alone, with no Project.
+Then list reads open issues, show prints an empty status, status changes nothing, create adds the
+issue to no Project; every other command works as on a Project.
+  tickets.sh list                      unblocked To do tickets (board: issues, the open issues),
+                                       urgent first, then lowest number;
                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
                                        newest first; same line format as list
@@ -14,9 +18,11 @@ Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; 
                                        blockers ({ref: owner/name#n, state})
   tickets.sh status <n> <status>       todo | in-progress | done (any case, spaces or hyphens), or any
                                        other option of the Project's Status field (any case);
-                                       prints `<n>: <Status>`
+                                       prints `<n>: <Status>`. board: issues: no gh call, prints
+                                       `<n>: unchanged, board: issues has no status`
   tickets.sh create --title T [--body B] [--label a,b] [--blocked-by n,owner/name#n]
-                                       creates the issue, adds it to the Project, prints <n>
+                                       creates the issue, adds it to the Project (board: issues:
+                                       to none), prints <n>
   tickets.sh block <n> <n|owner/name#n>
                                        marks ticket <n> as blocked by the other ticket; prints `<n>: blocked by <ref>`
   tickets.sh edit <n> [--title T] [--body B]
@@ -24,8 +30,8 @@ Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; 
                                        prints `<n>: edited`
   tickets.sh close <n> --comment TEXT [--not-planned]
                                        closes with the comment; --not-planned for a ticket with no code
-The Project's first 200 items are read. A ticket missing from a full list fails with that
-cause, never as "not on the Project".
+The Project's first 200 items are read (board: issues, the first 200 open issues). A ticket
+missing from a full Project list fails with that cause, never as "not on the Project".
 HELP
 }
 case ${1:-} in -h|--help) print_help; exit 0 ;; esac
@@ -36,10 +42,15 @@ die() { echo "tickets.sh: $*" >&2; exit 1; }
 lookup=$(bash "$here/project.sh")
 field() { sed -n "s/^$1: //p" <<<"$lookup"; }
 [ "$(field project)" != none ] && [ "$(field board)" != none ] || die "$(field reason)"
-[ "$(field board)" = github ] || die "board is $(field board), not github"
+BOARD=$(field board)
+case $BOARD in github|issues) ;; *) die "board is $BOARD, not github or issues" ;; esac
 REPO=$(field repo); OWNER=$(field owner); NUM=$(field number); KEY=$(field key)
-[ -n "$REPO" ] && [ -n "$OWNER" ] && [ -n "$NUM" ] ||
-  die "$(field dir)/.claude/project.md needs project (the Project's number), and repo when the checkout has no origin"
+if [ "$BOARD" = issues ]; then
+  [ -n "$REPO" ] || die "$(field dir)/.claude/project.md needs repo: the checkout has no origin"
+else
+  [ -n "$REPO" ] && [ -n "$OWNER" ] && [ -n "$NUM" ] ||
+    die "$(field dir)/.claude/project.md needs project (the Project's number), and repo when the checkout has no origin"
+fi
 
 issue_number() {
   local t=${1#\#}
@@ -55,6 +66,25 @@ issue_number() {
 }
 
 items() { gh project item-list "$NUM" --owner "$OWNER" -L 200 --format json; }
+
+todo_tickets() {
+  if [ "$BOARD" = issues ]; then
+    gh issue list --repo "$REPO" --state open -L 200 --json number,title,labels |
+      jq -c 'map({n: .number, t: .title, l: [.labels[].name]})'
+  else
+    items | jq -c '.items | map(select(.status == "Todo" and .content.type == "Issue"))
+      | map({n: .content.number, t: .content.title, l: (.labels // [])})'
+  fi
+}
+
+add_to_project() {
+  local err
+  [ "$BOARD" != issues ] || return 0
+  err=$(gh project item-add "$NUM" --owner "$OWNER" --url "$1" 2>&1 >/dev/null) && return 0
+  case $err in *"already exists in this project"*) return 0 ;; esac
+  echo "$err" >&2
+  return 1
+}
 
 item_of() {
   local all; all=$(items)
@@ -88,10 +118,8 @@ mutation($issueId:ID!,$blockingIssueId:ID!){addBlockedBy(input:{issueId:$issueId
 cmd=${1:-}; [ $# -eq 0 ] || shift
 case $cmd in
   list)
-    items | jq -r '
-      .items | map(select(.status == "Todo" and .content.type == "Issue"))
-      | map({n: .content.number, t: .content.title, l: (.labels // [])})
-      | sort_by([(if (.l | index("urgent")) then 0 else 1 end), .n])
+    todo_tickets | jq -r '
+      sort_by([(if (.l | index("urgent")) then 0 else 1 end), .n])
       | .[] | "\(.n)\u001f\(.l | join(","))\u001f\(.t)"' |
     while IFS=$'\037' read -r n labels title; do
       [ "$(blockers "$n" | jq '[.[] | select(.state == "OPEN")] | length')" = 0 ] &&
@@ -116,8 +144,11 @@ case $cmd in
     fi
     rm -f "$errf"
     case $(jq -r '.url // ""' <<<"$issue") in */pull/*) die "$noissue" ;; esac
-    item=$(item_of "$n") || exit 1
-    status=$(jq -r '.status // ""' <<<"${item:-null}")
+    status=
+    if [ "$BOARD" != issues ]; then
+      item=$(item_of "$n") || exit 1
+      status=$(jq -r '.status // ""' <<<"${item:-null}")
+    fi
     jq --arg status "$status" --argjson blockers "$(blockers "$n")" '
       {number, title, body, state, status: $status,
        labels: [.labels[].name],
@@ -126,6 +157,7 @@ case $cmd in
     ;;
   status)
     n=$(issue_number "${1:?ticket number}"); want=${2:?status}
+    [ "$BOARD" != issues ] || { echo "$n: unchanged, board: issues has no status"; exit 0; }
     case $(tr '[:upper:] _' '[:lower:]--' <<<"$want") in
       todo|to-do) name=Todo ;;
       in-progress) name="In Progress" ;;
@@ -161,12 +193,7 @@ case $cmd in
     for l in ${ls[@]+"${ls[@]}"}; do args+=(--label "$l"); done
     url=$(gh issue create "${args[@]}")
     n=${url##*/}
-    if ! add_err=$(gh project item-add "$NUM" --owner "$OWNER" --url "$url" 2>&1 >/dev/null); then
-      case $add_err in
-        *"already exists in this project"*) ;;
-        *) echo "$add_err" >&2; die "create: issue $n exists ($url) but was not added to Project $NUM" ;;
-      esac
-    fi
+    add_to_project "$url" || die "create: issue $n exists ($url) but was not added to Project $NUM"
     if [ -n "$blocked" ]; then
       IFS=, read -ra bs <<<"$blocked"
       for b in "${bs[@]}"; do
