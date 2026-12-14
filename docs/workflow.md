@@ -22,7 +22,9 @@ flowchart TD
 
     newproject(["/new-project"]):::cmd --> repo["Folder and git, code repo"] --> host{"Board?"}
     host -- "board exists: kept" --> setup["Board ready"]
-    host -- "code on GitHub" --> ghboard["GitHub board"] --> boardkey{"Key: suggested,<br/>another or none?"}:::gate --> setup
+    host -- "code on GitHub" --> ghkind{"GitHub Project<br/>or the repo's issues?"}:::gate
+    ghkind -- "Project" --> ghboard["GitHub board"] --> boardkey{"Key: suggested,<br/>another or none?"}:::gate --> setup
+    ghkind -- "issues" --> issuesboard["Labels, board: issues;<br/>no Project"] --> setup
     host -- "code on another host" --> trackerlink{"Tracker link?"}:::gate --> setup
     setup --> plan{"Empty project:<br/>plan it?"}:::gate
     plan -. "offer: small → I type /to-spec" .-> tospec["to-spec"]:::pocock
@@ -35,7 +37,7 @@ flowchart TD
 
     newticket(["/ticket TEXT"]):::cmd --> asks{"Open questions?"}:::gate --> card["Ticket in Todo on the board:<br/>GitHub issue or Jira issue"] --> ticket
 
-    ticket(["/work KEY"]):::cmd --> prune["Remove finished worktrees<br/>and their branches"] --> claim["Claim on the board: move to its progress state<br/>(settings file; asks once when unknown)<br/>GitHub Project, Jira or other tracker"]
+    ticket(["/work KEY"]):::cmd --> prune["Remove finished worktrees<br/>and their branches"] --> claim["Claim on the board: move to its progress state<br/>(settings file; asks once when unknown)<br/>GitHub Project, Jira or other tracker;<br/>the repo's issues alone: no move"]
     claim --> branch["Cut branch from base<br/>in the ticket worktree"]
     branch --> import[".scratch/KEY-slug/ticket.md<br/>.handoffs/HANDOFF-KEY.md"]
     import --> route{"Route by<br/>ticket shape"}

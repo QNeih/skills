@@ -2,7 +2,7 @@
 
 Claude Code skills that take a ticket from the board to a reviewed pull request. I type `/work KEY`: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, build test-first in subagents, or break a big ticket down) and works it. `/send` then commits, tests, rebases and opens the pull request. The flow stops only where a person has to decide, and it never merges.
 
-- **Boards:** GitHub Projects, Jira and Azure DevOps, through their CLIs and MCP servers.
+- **Boards:** GitHub Projects, Jira and Azure DevOps, through their CLIs and MCP servers; a private project can use its repo's issues alone, without a board.
 - **Built from:** Markdown skills for Claude Code, Bash scripts without comments and with their own tests (`bash tests/run.sh`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
 - **On a GitHub board** the same flow starts from my local dashboard app (a private repo), without typing the commands.
 

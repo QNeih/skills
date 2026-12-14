@@ -5,7 +5,7 @@ Quinn's personal Claude Code skills: the ticket flow (`/ticket`, `/work`, `/send
 ## Language
 
 **Board**:
-A project's ticket list: a GitHub Project linked to the project's code repo, where a ticket is an issue in that repo. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A project may have no board at all.
+A project's ticket list: a GitHub Project linked to the project's code repo, where a ticket is an issue in that repo. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A project with `board: issues` has no board on purpose: its tickets are its code repo's issues, with no Project and no board states. A project without a settings file has no board yet.
 _Avoid_: vault board, Kanban file, wiki board
 
 **Board file**:
@@ -21,7 +21,7 @@ The short capital-letter name of a board, in its Project's title (`skills (SKL)`
 _Avoid_: prefix, project code
 
 **Settings file**:
-`.claude/project.md` in a project's main checkout. Its front matter names the board, the Project's number and owner, the key, and per-project choices such as the board states, whether follow-ups are filed as tickets, and the Sentry projects. Committed in my own repos; in a customer repo (origin's owner is someone else) it stays on this machine and is never committed.
+`.claude/project.md` in a project's main checkout. Its front matter names the board (`github`, `issues`, `jira`, or another tracker's link or text), the Project's number and owner, the key, and per-project choices such as the board states, whether follow-ups are filed as tickets, and the Sentry projects. Committed in my own repos; in a customer repo (origin's owner is someone else) it stays on this machine and is never committed.
 _Avoid_: project note, wiki settings, config
 
 **Origin**:
