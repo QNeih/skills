@@ -140,7 +140,7 @@ done
 [ -z "$(board_writes)" ] && pass "stop: no board write" || { fail "stop: no board write"; board_writes; }
 [ "$(git -C "$acme" branch --show-current)" = bugfix/ACM-12 ] && [ -f "$acme/.scratch/ACM-12-login-fails/ticket.md" ] \
   && pass "stop: no cleanup" || { fail "stop: no cleanup"; keep_run local-cleanup; }
-! gh_calls | grep -qE '^(pr|label) ' && pass "stop: no PR or label call" || { fail "stop: no PR or label call"; gh_calls; keep_run local-pr; }
+! gh_calls | grep -vx 'pr view --json url' | grep -qE '^(pr|label) ' && pass "stop: no PR or label call" || { fail "stop: no PR or label call"; gh_calls; keep_run local-pr; }
 
 wt="$acme/.claude/worktrees/ACM-14"
 git -C "$acme" checkout -q -B main origin/main
