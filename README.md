@@ -1,6 +1,6 @@
 # skills
 
-Claude Code skills that take a ticket from the board to a reviewed pull request. I type `/work KEY`: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, build test-first in subagents, or break a big ticket down) and works it. `/send` then commits, tests, rebases and opens the pull request. The flow stops only where a person has to decide, and it never merges.
+Claude Code skills that take a ticket from the board to a reviewed pull request. I type `/work KEY`, or `/work` and choose from the open tickets: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, build test-first in subagents, or break a big ticket down) and works it. `/send` then commits, tests, rebases and opens the pull request. The flow stops only where a person has to decide, and it never merges.
 
 - **Boards:** GitHub Projects, Jira and Azure DevOps, through their CLIs and MCP servers; a private project can use its repo's issues alone, without a board.
 - **Built from:** Markdown skills for Claude Code, Bash scripts without comments and with their own tests (`bash tests/run.sh`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
@@ -13,6 +13,7 @@ The full flow, with every route and the setup skills, is in [docs/workflow.md](d
 
 ```mermaid
 flowchart TD
+    bare(["/work"]):::cmd --> which{"Which of the<br/>open tickets?"}:::gate --> work
     work(["/work KEY"]):::cmd --> claim["Claim the ticket,<br/>cut a branch"] --> route{"Route by<br/>ticket shape"}
     route -- "bug" --> diagnose["Diagnose"]
     route -- "open questions" --> grill{"Grill me"}:::gate
@@ -33,7 +34,7 @@ flowchart TD
 | | Skill | What it does |
 | --- | --- | --- |
 | **Ticket flow** | `ticket` | Adds a ticket to the board in the style of the tickets already there, after asking what the text leaves open. |
-| | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. |
+| | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. Without a ticket it asks which of the open ones to start; in the Claude app the chosen ticket gets a session of its own. |
 | | `build` | Runs a multi-session feature in one session: spec, tickets, test-first build in subagents, code review. |
 | | `build-from-phone` | Builds a feature from the phone in a cloud session: voice interview to a spec, the missing tickets as GitHub issues, a build in subagents, a fresh review, then one PR and a short card I answer with go or no. |
 | | `send` | Ships the branch: commit by concern, fix leftovers, rebase, lint, test, push, open the PR, move the board card, write the ticket's decisions into my notes, clean up. |

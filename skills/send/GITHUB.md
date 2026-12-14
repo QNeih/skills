@@ -49,7 +49,7 @@ After a merge on send, the PR's base decides:
 
 ## Pick
 
-`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. Print them to Quinn as `<id> · <title>`; without a key, `#<n> · <title>`.
+`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. The ranked list shows them as `<id> · <title>`; without a key, `#<n> · <title>`.
 
 Nothing listed → say so and ask which ticket; wait for the answer.
 

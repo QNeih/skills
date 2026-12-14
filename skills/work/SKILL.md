@@ -1,12 +1,12 @@
 ---
 name: work
 description: Start a ticket from the project's board — claim it, cut its branch, import it to .scratch, then start the route that works on it.
-argument-hint: "[KEY-12 | 12], or nothing for the top unblocked ticket"
+argument-hint: "[KEY-12 | 12], or nothing to pick from the open tickets"
 ---
 
 # Work
 
-`/work [KEY-12|12]` starts one ticket: claim it on the project's board, cut its branch, import it to `ticket.md`, write the handoff, then print the route and start it. `/send` ships the work later.
+`/work [KEY-12|12]` starts one ticket: claim it on the project's board, cut its branch, import it to `ticket.md`, write the handoff, then print the route and start it. Without an argument it offers the open tickets to choose from. `/send` ships the work later.
 
 The steps are the same on every board. What a board does at a step lives in its **board file**, read once in step 1:
 
@@ -57,14 +57,24 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 - `$ARGUMENTS` matches `[A-Z][A-Z0-9]+-[0-9]+` → that id.
 - Digits, with or without `#` → on a number-only tracker (`OTHER.md` › Ids) the digits are the id; else `<key>-<digits>`, `<key>` from the lookup's `key:`. No key → on GitHub the digits are the id; elsewhere stop and ask for the full id.
 - A number-only tracker's ref (`AB#1234`) → its number is the id. A GitHub ref (`owner/repo#12`) → its number, read as digits above.
-- Empty → the board file's **Pick**: print the ranked list of unblocked tickets to Quinn, then take its top ticket.
+- Empty → the board file's **Pick** gives the ranked list of unblocked tickets; then **Choose**.
 - Anything else → stop and ask for a ticket.
 
-Then the board file's **Find**.
+**Choose**, only without an argument:
 
-**Status**: `claim`, with `--ticket-url` when the ticket has a link: the one the board file's **Import** gives as `--board`.
+1. Print the ranked list to Quinn as text, before any other call: one line per ticket, top first, in the form the board file's **Pick** gives (`SKL-12 · <title>`).
+2. Which ticket. One ticket listed → that one. Several → ask Quinn one question with AskUserQuestion, "Which ticket do you want to start?": its options are the top four of the list in their order, each with the id as label and the title as description, and Quinn may name another id instead. The question cannot be asked (no such tool, or the call is refused, as in a run nobody watches) → the top ticket.
+3. Where it runs. The tool `mcp__ccd_session__start_session` exists, loaded or listed for ToolSearch (a Claude app session) → the ticket gets a session of its own:
+   - Call it with `initiation: "user_asked"`, `title: "<id> · <ticket title>"` cut to 59 characters, `name` the id in lower case, `prompt: "Run /work <id>: invoke the work skill with the argument <id>."` and `background: "Quinn chose ticket <id> (<ticket title>) from the open tickets of <project>'s board, through /work without an argument. This session works on that one ticket."`
+   - `use_worktree`: `false` when this session runs in the main checkout (`git rev-parse --git-dir` and `git rev-parse --git-common-dir` name the same folder), so that session's `/work` cuts the ticket worktree itself; `true`, with `branch_name: "<id>"`, when this session runs in a linked worktree. Without git, leave both out.
+   - It started → print `Started <id> in its own session: <the session's name>` and end here: the steps below run in that session.
+   - It is refused → print the refusal and go on in this session.
 
-**Done when:** one ticket id and its ref, found on the board; with no argument, the ranked list is printed; and the step `claim` is recorded.
+   No such tool → go on in this session.
+
+A ticket that goes on in this session: the board file's **Find**, then **Status**: `claim`, with `--ticket-url` when the ticket has a link: the one the board file's **Import** gives as `--board`.
+
+**Done when:** without an argument, the ranked list is printed; and either one ticket id and its ref are found on the board and the step `claim` is recorded, or the chosen ticket runs in a session of its own.
 
 ## 3. Claim
 

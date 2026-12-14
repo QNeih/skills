@@ -37,7 +37,7 @@ After a merge on send: as for an open PR.
 
 ## Pick
 
-The open items in the board's project assigned to Quinn, in the current iteration or sprint when the tool has one, in the tool's own rank order, without items blocked by an open item (a `Blocked by` or `Predecessor` link, or the tool's own blocked flag). Print one `<ref> · <title>` line per item and take the top one. None → print the open items of the project and ask which one; wait for the answer.
+The open items in the board's project assigned to Quinn, in the current iteration or sprint when the tool has one, in the tool's own rank order, without items blocked by an open item (a `Blocked by` or `Predecessor` link, or the tool's own blocked flag). The ranked list has one `<ref> · <title>` line per item. None → print the open items of the project and ask which one; wait for the answer.
 
 ## Find
 
