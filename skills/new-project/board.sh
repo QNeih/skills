@@ -4,7 +4,7 @@ print_help() {
 File parts of the board step (BOARD.md): a project's GitHub board and its settings file,
 <main checkout>/.claude/project.md, read and written through settings.sh next to this script.
 PROJECT_DIR is the checkout, or any folder inside it.
-  board.sh create PROJECT_DIR [--owner OWNER] [--key KEY]
+  board.sh create PROJECT_DIR [--owner OWNER] [--key KEY] [--issues]
       make what is missing: the Project title_has_key `<name> (<KEY>)` (`<name>` without a key), its
       link to the code repo, the labels urgent, bug and hotfix in the code repo, and the settings
       file with board, project, key, and owner when it is not the repo's owner.
@@ -18,6 +18,9 @@ PROJECT_DIR is the checkout, or any folder inside it.
       the title and the settings too.
       Safe to rerun: what exists is kept. Commits nothing (`settings.sh publish` does).
       Prints `settings:`, `repo:`, `number:`, `owner:` and `key:` lines.
+      --issues: the board is the code repo's issues alone. No Project is made or looked up; the
+      labels are made, and the settings file gets `board: issues` and the key. Prints
+      `settings:`, `repo:` and `key:` lines.
   board.sh suggest-key PROJECT_DIR
       prints `suggestion: <KEY>`: 2-4 capitals from the checkout folder's name (accents and
       non-letters dropped), the first letter, then following consonants (skills -> SKL), then
@@ -45,16 +48,19 @@ origin_repo() { bash "$here/origin.sh" "$1" | sed -n 's/^repo: //p'; }
 prop() { bash "$here/settings.sh" get "$1" "$2"; }
 set_line() { bash "$here/settings.sh" set "$dir" "$1" "$2" >/dev/null; }
 
-usage="usage: board.sh create PROJECT_DIR [--owner OWNER] [--key KEY] | suggest-key PROJECT_DIR"
+usage="usage: board.sh create PROJECT_DIR [--owner OWNER] [--key KEY] [--issues] | suggest-key PROJECT_DIR"
+
+make_labels() { for l in urgent bug hotfix; do gh label create "$l" --repo "$1" --force >/dev/null; done; }
 cmd=${1:-}
 case $cmd in
 create)
   dir=${2:?$usage}; shift 2
-  owner=; key=
+  owner=; key=; issues=
   while [ $# -gt 0 ]; do
     case $1 in
       --owner) owner=${2:?--owner needs a value}; shift 2 ;;
       --key) key=${2:?--key needs a value}; shift 2 ;;
+      --issues) issues=1; shift ;;
       *) die "create: unknown argument $1" ;;
     esac
   done
@@ -65,6 +71,14 @@ create)
   [ -n "$owner" ] || owner=$(prop "$dir" owner)
   [ -n "$owner" ] || owner=${repo%%/*}
   [ -n "$key" ] || key=$(prop "$dir" key)
+  if [ -n "$issues" ]; then
+    make_labels "$repo"
+    set_line board issues
+    [ -z "$key" ] || set_line key "$key"
+    echo "settings: $settings"; echo "repo: $repo"
+    [ -z "$key" ] || echo "key: $key"
+    exit 0
+  fi
 
   number=$(prop "$dir" project); title_has_key=unknown
   if [ -z "$number" ]; then
@@ -98,7 +112,7 @@ query($owner:String!,$name:String!){repository(owner:$owner,name:$name){projects
       [.data.repository.projectsV2.nodes[] | select((.number | tostring) == $n and (.owner.login | ascii_downcase) == ($o | ascii_downcase))] | length')
   [ "${linked:-0}" != 0 ] || gh project link "$number" --owner "$owner" --repo "$repo" >/dev/null
 
-  for l in urgent bug hotfix; do gh label create "$l" --repo "$repo" --force >/dev/null; done
+  make_labels "$repo"
 
   set_line board github
   set_line project "$number"

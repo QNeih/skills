@@ -135,6 +135,29 @@ bash "$SK/board.sh" create "$P6" >/dev/null
 expect "repo setting: Project linked to it" "$(gh_calls)" "project link 2 --owner Org --repo Org/zeta-code"
 expect "repo setting: labels go to it" "$(gh_calls)" "label create urgent --repo Org/zeta-code --force"
 
+P7="$PROJECTS_ROOT/priv"
+fixture_repo "$P7" https://github.com/QuinnNei/priv.git
+reset_gh
+out=$(bash "$SK/board.sh" create "$P7" --issues)
+[ "$(count '^project ')" = 0 ] && pass "issues: no Project made or looked up" || fail "issues: no Project made or looked up"
+for l in urgent bug hotfix; do
+  expect "issues: label $l in the code repo" "$(gh_calls)" "label create $l --repo QuinnNei/priv --force"
+done
+expect "issues: settings board" "$(settings "$P7")" "board: issues"
+lacks "$P7" project "issues: no Project number saved"
+lacks "$P7" key "issues: no key saved without one"
+expect "issues: prints the settings file" "$out" "settings: $P7/.claude/project.md"
+expect "issues: prints the code repo" "$out" "repo: QuinnNei/priv"
+expect "issues: prints no number" "$(grep -c '^number:' <<<"$out")" "0"
+expect "issues: commits nothing" "$(git -C "$P7" rev-list --count HEAD)" "1"
+bash "$SK/board.sh" create "$P7" --issues --key PRV >/dev/null
+expect "issues: a key is saved" "$(settings "$P7")" "key: PRV"
+expect "issues: lookup reads the board" "$(cd "$P7" && bash "$SK/project.sh" | grep '^board:')" "board: issues"
+P8="$PROJECTS_ROOT/lone"
+fixture_repo "$P8"
+reset_gh
+err=$(bash "$SK/board.sh" create "$P8" --issues 2>&1 >/dev/null) && fail "issues, no origin: fails" || expect "issues, no origin: says why" "$err" "board.sh: $P8 has no origin: the board needs the code repo on GitHub"
+
 export PROJECTS_ROOT="$FIX/keys"
 S="$PROJECTS_ROOT/skills"; fixture_repo "$S"
 expect "suggest-key: skills -> SKL" "$(bash "$SK/board.sh" suggest-key "$S")" "suggestion: SKL"
