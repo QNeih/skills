@@ -38,6 +38,10 @@ board github
 expect "states: GitHub without a Project number asks for follow-ups" "$(S get "$D" followups)" "ask"
 board '' 'project: 3'
 expect "states: no board line reads as GitHub" "$(S get "$D" followups)" "file"
+board issues
+for k in progress:'In Progress' review:'In Progress' close:Done done:Done followups:file; do
+  expect "states: issues ${k%%:*} defaults to ${k#*:}" "$(S get "$D" "${k%%:*}")" "${k#*:}"
+done
 for b in jira https://acme.atlassian.net/jira/software/projects/ACM/boards/1; do
   board "$b"
   for k in progress:'In Progress' review:'Code Review' done:Done followups:ask; do

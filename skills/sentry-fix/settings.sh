@@ -7,16 +7,16 @@ and writes its front matter. DIR is the checkout, or any folder inside it (a wor
       prints the value of KEY, quotes at its ends stripped; prints nothing when the file or the
       line is missing. Exits 0. A board state (progress, review, close, done) or `followups`
       without a line prints the usual value for the kind of board, where there is one:
-                    github        jira          any other tracker
-        progress    In Progress   In Progress   -
-        review      In Progress   Code Review   -
-        close       Done          -             -
-        done        Done          Done          -
-        followups   file          ask           ask
-      The kind comes from the `board` line: none or `github` → github; `jira` or a link on
-      atlassian.net → jira; anything else → another tracker. No settings file → no usual value.
-      GitHub's `followups` is `file` only with a `project` line (the Project a new ticket joins),
-      else `ask`.
+                    github        issues        jira          any other tracker
+        progress    In Progress   In Progress   In Progress   -
+        review      In Progress   In Progress   Code Review   -
+        close       Done          Done          -             -
+        done        Done          Done          Done          -
+        followups   file          file          ask           ask
+      The kind comes from the `board` line: none or `github` → github; `issues` (the code repo's
+      issues, no Project) → issues; `jira` or a link on atlassian.net → jira; anything else →
+      another tracker. No settings file → no usual value. GitHub's `followups` is `file` only
+      with a `project` line (the Project a new ticket joins), else `ask`.
   settings.sh set DIR KEY VALUE
       sets one line of the front matter (replaced, or added at its end); creates the file and
       its front matter when missing. Commits nothing. Prints `saved: KEY in FILE`.
@@ -61,12 +61,14 @@ usual() {
   local kind
   case $(get_line board) in
     ''|github) kind=github ;;
+    issues) kind=issues ;;
     jira|*atlassian.net*) kind=jira ;;
     *) kind=other ;;
   esac
   case $kind:$1 in
-    github:progress|github:review|jira:progress) echo "In Progress" ;;
-    github:close|github:done|jira:done) echo Done ;;
+    github:progress|github:review|issues:progress|issues:review|jira:progress) echo "In Progress" ;;
+    github:close|github:done|issues:close|issues:done|jira:done) echo Done ;;
+    issues:followups) echo file ;;
     jira:review) echo "Code Review" ;;
     github:followups) if [ -n "$(get_line project)" ]; then echo file; else echo ask; fi ;;
     *:followups) echo ask ;;
