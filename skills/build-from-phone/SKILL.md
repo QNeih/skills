@@ -46,7 +46,7 @@ Every subagent starts fresh (no fork). A Pocock skill a subagent needs, such as 
 1. **Pocock's skills**: `~/.agents/skills/implement-spec/SKILL.md` missing → run:
 
    ```bash
-   git clone -q --depth 1 https://github.com/mattpocock/skills /tmp/pocock && mkdir -p ~/.agents/skills && cp -r /tmp/pocock/skills/*/* ~/.agents/skills/
+   git clone -q --depth 1 https://github.com/mattpocock/skills /tmp/pocock && mkdir -p ~/.agents/skills && cp -r /tmp/pocock/skills/*/*/ ~/.agents/skills/
    ```
 
 2. **Project**: the first word of the argument or of Quinn's first message that `projects.sh find <vault> <word>` resolves.
