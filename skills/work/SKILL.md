@@ -24,6 +24,16 @@ bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> <state>
 
 It prints the project's value, else the usual one for the kind of board. Nothing printed → ask Quinn once: "Which state does <starting work on a ticket, or a PR opening> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <state> "<answer>"` (in a customer repo it is only saved, not committed); a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save.
 
+## Session status
+
+`ticket-status.sh` owns the **steps** of a ticket session and its **status file**, which the session title and the app's ticket row read. Where a step below says **Status**, record that step:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/ticket-status.sh set --ticket <id> --step <step> [--ticket-url <link>]
+```
+
+In a Claude app session, then rename this session to the text of its `title:` line (`SKL-142 · 1/5 claim`): `mcp__ccd_session_mgmt__set_session_title` with `session_id: "self"`, loaded through ToolSearch when it is only listed. Every other session lacks that tool and has nothing to rename itself with: there the recorded step is all of **Status**, and the report stays silent about the title. An `error:` line of the script → report it as could not fix, and go on.
+
 ## 1. Project and board
 
 Run from the project folder (a worktree works too):
@@ -52,7 +62,9 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 
 Then the board file's **Find**.
 
-**Done when:** one ticket id and its ref, found on the board; with no argument, the ranked list is printed.
+**Status**: `claim`, with `--ticket-url` when the ticket has a link: the one the board file's **Import** gives as `--board`.
+
+**Done when:** one ticket id and its ref, found on the board; with no argument, the ranked list is printed; and the step `claim` is recorded.
 
 ## 3. Claim
 
@@ -144,7 +156,7 @@ Print what the steps could not fix, and why, then this line:
 Route: /<skill> — <one-line reason>
 ```
 
-Then start the route in this session, with the `ticket.md` path as its input. With git, all of the route's code work happens in the worktree from step 4, by path as step 4 says:
+Then start the route in this session, with the `ticket.md` path as its input. **Status**: `build` as the route starts, `review` right before `code-review` runs. With git, all of the route's code work happens in the worktree from step 4, by path as step 4 says:
 
 - `/implement` → right away, hand the coding to one sub-agent: Agent tool, with model and effort from the `## Model routing` section of the shared rules, task type "routine edits". The call fails → that section's rules say which model to rerun it on.
   - Its brief, every path absolute: read `~/.agents/skills/implement/SKILL.md` and do its implementing, testing and commit, since the review runs in this session afterwards; input the `ticket.md` path; work in the worktree from step 4, running git in it (from a session started inside it, plain `git`; otherwise `git -C <wt>`), one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout; commit messages describe the change only: no `Co-Authored-By` trailer, no "Generated with" footer, no tool, IDE or assistant names; report what changed, the test results and what it could not fix, and why.

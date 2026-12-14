@@ -59,6 +59,8 @@ expect "ticket.md: board is the issue link" "$(cat "$t" 2>/dev/null)" "board: ht
 expect "ticket.md: header read back by ticket-files.sh" "$(bash "$REPO_DIR/skills/work/ticket-files.sh" read "$t" 2>&1 | grep -E '^(id|branch|base):' | tr '\n' ' ')" "id: 2 branch: bugfix/2 base: develop "
 grep -q 'The login button does nothing on Safari 18' "$t" 2>/dev/null && pass "ticket.md: body" || fail "ticket.md: body"
 grep -q 'Reproduced on Safari 18.2 only' "$t" 2>/dev/null && grep -q 'maria' "$t" && pass "ticket.md: comment with author" || fail "ticket.md: comment with author"
+expect "status file: ticket link" "$(status_of 2 ticketUrl)" "https://github.com/QuinnNei/acme/issues/2"
+case $(status_of 2 step) in claim|build) pass "status file: step claim or build" ;; *) fail "status file: step claim or build"; ls "$FIX/ticket-status" 2>&1 ;; esac
 [ ! -e "$acme/.scratch" ] && pass "nothing in the main checkout's .scratch" || fail "nothing in the main checkout's .scratch"
 grep -qF "$t" "$wt/.handoffs/HANDOFF-2.md" 2>/dev/null \
   && pass "handoff HANDOFF-2.md points at ticket.md by absolute path" || fail "handoff HANDOFF-2.md points at ticket.md by absolute path"
