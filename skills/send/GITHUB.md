@@ -1,6 +1,6 @@
 # GitHub board
 
-The board is a GitHub Project linked to the project's code repo; a ticket is an issue in that repo, and `<n>` is its issue number. `/send` reads Move, File and Link; `/work` reads every section. Every call goes through `${CLAUDE_SKILL_DIR}/tickets.sh`, run from inside the project: `T="bash ${CLAUDE_SKILL_DIR}/tickets.sh"`.
+The board is a GitHub Project linked to the project's code repo; a ticket is an issue in that repo, and `<n>` is its issue number. With `board: issues` there is no Project: the board is the repo's issues alone, and `tickets.sh` handles the difference. `/send` reads Move, File and Link; `/work` reads every section. Every call goes through `${CLAUDE_SKILL_DIR}/tickets.sh`, run from inside the project: `T="bash ${CLAUDE_SKILL_DIR}/tickets.sh"`.
 
 - **Id** `<id>`: `<KEY>-<n>` when the lookup prints `key:` (`SKL-12`), else `<n>`. `$T` takes either form and prints `<n>`.
 - **Ref**: `<repo>#<n>` (`<repo>` is the lookup's `repo:`), the form a PR's `Closes` line uses.
@@ -17,7 +17,7 @@ How to read a ticket's place from `$T show`:
 Moves ticket `<n>` to the state `<state>`, with the step's comment:
 
 - A step that ends the ticket (a close without code, done without git, a merge) → close the issue with the comment, so the reason is on the ticket: `$T close <n> --comment "<comment>"`, with `--not-planned` added for a close without code. It prints `closed: <n>`. Closing moves the issue to Done on the Project; `<state>` is another column (any case) → then `$T status <n> "<state>"`.
-- Any other step (`progress`, `review`) → `$T status <n> "<state>"`, the Project's Status option of that name. It prints `<n>: <Status>`. The comment is left out: the issue's timeline already shows the PR.
+- Any other step (`progress`, `review`) → `$T status <n> "<state>"`, the Project's Status option of that name. It prints `<n>: <Status>`; with `board: issues` it moves nothing and prints `<n>: unchanged, board: issues has no status`: report that line. The comment is left out: the issue's timeline already shows the PR.
 
 A failure → report its output as could not fix.
 
@@ -49,13 +49,13 @@ After a merge on send, the PR's base decides:
 
 ## Pick
 
-`$T list` prints the unblocked `Todo` tickets, urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. Print them to Quinn as `<id> · <title>`; without a key, `#<n> · <title>`.
+`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. Print them to Quinn as `<id> · <title>`; without a key, `#<n> · <title>`.
 
 Nothing listed → say so and ask which ticket; wait for the answer.
 
 ## Find
 
-`$T show <id>` prints one JSON object: `number`, `title`, `body`, `state`, `status`, `labels`, `comments` (`author`, `body`), `blockers` (`ref`, `state`). It fails → stop with its message.
+`$T show <id>` prints one JSON object: `number`, `title`, `body`, `state`, `status` (empty with `board: issues`), `labels`, `comments` (`author`, `body`), `blockers` (`ref`, `state`). It fails → stop with its message.
 
 A blocker with `state` `OPEN` → tell Quinn and ask whether to work on it anyway.
 
@@ -67,7 +67,7 @@ A blocker with `state` `OPEN` → tell Quinn and ask whether to work on it anywa
 ## Import
 
 - Ticket header values: `--title` the issue title, `--ref` the ref, `--board` `https://github.com/<repo>/issues/<n>`.
-- `Type:` bug, hotfix or feature, as for the branch name; `Tracker status:` the Project's `status`; no priority.
+- `Type:` bug, hotfix or feature, as for the branch name; `Tracker status:` the Project's `status`, else `none`; no priority.
 - `## Description`: `body`, verbatim.
 - `## Attachments`: inline images stay links; no downloads.
 - `## Comments`: every entry of `comments`, in order, as `### <number> · <author>` (no date).

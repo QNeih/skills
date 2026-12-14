@@ -73,7 +73,7 @@ Read the board:
 bash ${CLAUDE_SKILL_DIR}/project.sh
 ```
 
-- `board: github` → read the board's style from `bash ${CLAUDE_SKILL_DIR}/tickets.sh recent` and `tickets.sh show <n>` on those numbers (language, title style, body pattern), then file each issue in that style:
+- `board: github` or `board: issues` → read the board's style from `bash ${CLAUDE_SKILL_DIR}/tickets.sh recent` and `tickets.sh show <n>` on those numbers (language, title style, body pattern), then file each issue in that style:
 
   ```bash
   bash ${CLAUDE_SKILL_DIR}/tickets.sh create --title "<title>" --body "<body>"

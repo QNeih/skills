@@ -25,7 +25,7 @@ The projects root is set in `~/.claude/CLAUDE.md` (a project `CLAUDE.md` may rep
 PROJECTS_ROOT=<projects root> bash ${CLAUDE_SKILL_DIR}/project.sh
 ```
 
-`<dir>` is its `dir:` line: the main checkout, or the project folder without git. **Git** means `git -C <dir> rev-parse` succeeds (a session started in a linked worktree runs plain `git rev-parse` in its own folder). Its `board:` line is the board: `github`, `jira`, or another tracker's link or text; `repo:` is the GitHub board's repo (`owner/name`, the code repo). `board: none` or `project: none` → no board from the lookup; go on.
+`<dir>` is its `dir:` line: the main checkout, or the project folder without git. **Git** means `git -C <dir> rev-parse` succeeds (a session started in a linked worktree runs plain `git rev-parse` in its own folder). Its `board:` line is the board: `github`, `issues`, `jira`, or another tracker's link or text; `repo:` is the GitHub board's repo (`owner/name`, the code repo). `board: none` or `project: none` → no board from the lookup; go on.
 
 **Session started in a linked worktree** (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`): one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout.
 
@@ -43,13 +43,13 @@ Its lines: `id:`, `ref:`, `branch:`, `base:`, `board:` and `title:` (the ticket 
 - `id:` with no `ticket:` line (hand-cut branch, no files) → the id is the ticket's and also its ref; the board is the lookup's.
 - An `error:` line (exit 1) → stop and show its message.
 - `id: none` → no ticket. With git: the PR goes out without one, no board move, no ticket files deleted. Say so. Without git: stop and print this line as is: `Nothing to send: no ticket in <dir>/.scratch.`
-- `candidate:` lines (exit 3, no git only) → keep the ones whose ticket is in the project's `progress` state on the board (below; GitHub: `bash ${CLAUDE_SKILL_DIR}/tickets.sh show <n>` prints `status`); exactly one → run `find` again with its id, otherwise list them and ask.
+- `candidate:` lines (exit 3, no git only) → keep the ones whose ticket is in the project's `progress` state on the board (below; GitHub: `bash ${CLAUDE_SKILL_DIR}/tickets.sh show <n>` prints `status`; with `board: issues`, keep the open ones); exactly one → run `find` again with its id, otherwise list them and ask.
 
 The board is the lookup's `board:`; `ticket.md`'s `board:` link names the Jira site and project. The steps are the same on every board. What a board does lives in its **board file**: its **Move** (the ticket to a state, with a comment), **File** (a new ticket) and **Link** (the PR's title and the ticket's line in its body).
 
 | Board | Board file |
 | --- | --- |
-| GitHub Project (`board: github`) | `${CLAUDE_SKILL_DIR}/GITHUB.md` |
+| GitHub Project (`board: github`), or the code repo's issues without one (`board: issues`) | `${CLAUDE_SKILL_DIR}/GITHUB.md` |
 | Jira (`board: jira`, or a link on an Atlassian site) | `${CLAUDE_SKILL_DIR}/JIRA.md` |
 | Any other link or text, e.g. Azure DevOps | `${CLAUDE_SKILL_DIR}/OTHER.md` |
 

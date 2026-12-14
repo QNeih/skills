@@ -6,7 +6,7 @@ argument-hint: "<what the ticket is about>"
 
 # Ticket
 
-`/ticket <text>` creates one ticket on the project's board, shaped like the tickets already there, so `/work` can pick it up. On GitHub the ticket is an issue in the project's code repo (the lookup's `repo:`), added to the Project in `Todo`. Its id is `<KEY>-<n>` when the lookup prints `key:` (`SKL-12`), else `#<n>`; `<n>` is the issue number.
+`/ticket <text>` creates one ticket on the project's board, shaped like the tickets already there, so `/work` can pick it up. On GitHub the ticket is an issue in the project's code repo (the lookup's `repo:`), added to the Project in `Todo`; with `board: issues` the issue is the whole ticket, on no Project. Its id is `<KEY>-<n>` when the lookup prints `key:` (`SKL-12`), else `#<n>`; `<n>` is the issue number.
 
 ## 0. Arguments
 
@@ -21,7 +21,7 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 
 Follow `${CLAUDE_SKILL_DIR}/BOARD.md` to get the board; with no board yet it asks the board question and creates one. Then:
 
-- `board: github` → GitHub; every board call goes through `bash ${CLAUDE_SKILL_DIR}/tickets.sh` (`list`, `recent`, `show <n>`, `create`), which takes `<n>` or the id.
+- `board: github` or `board: issues` → GitHub; every board call goes through `bash ${CLAUDE_SKILL_DIR}/tickets.sh` (`list`, `recent`, `show <n>`, `create`), which takes `<n>` or the id.
 - `board: jira` → Jira through the claude.ai Atlassian MCP server, project `key:` from the lookup.
 - Any other value → stop: "/ticket writes GitHub and Jira boards only; <project>'s board is <board>."
 

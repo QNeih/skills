@@ -12,7 +12,7 @@ The steps are the same on every board. What a board does at a step lives in its 
 
 | Board | Board file |
 | --- | --- |
-| GitHub Project (`board: github`) | `${CLAUDE_SKILL_DIR}/GITHUB.md` |
+| GitHub Project (`board: github`), or the code repo's issues without one (`board: issues`) | `${CLAUDE_SKILL_DIR}/GITHUB.md` |
 | Jira (`board: jira`, or a link on an Atlassian site) | `${CLAUDE_SKILL_DIR}/JIRA.md` |
 | Any other link or text, e.g. Azure DevOps | `${CLAUDE_SKILL_DIR}/OTHER.md` |
 
