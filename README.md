@@ -35,6 +35,7 @@ flowchart TD
 | **Ticket flow** | `ticket` | Adds a ticket to the board in the style of the tickets already there, after asking what the text leaves open. |
 | | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. |
 | | `build` | Runs a multi-session feature in one session: spec, tickets, test-first build in subagents, code review. |
+| | `build-from-phone` | Builds a feature from the phone in a cloud session: voice interview to a spec, the missing tickets as GitHub issues, a build in subagents, a fresh review, then one PR and a short card I answer with go or no. |
 | | `send` | Ships the branch: commit by concern, fix leftovers, rebase, lint, test, push, open the PR, move the board card, write the ticket's decisions into my notes, clean up. |
 | **Daily** | `dashboard` | Opens my full-screen local dashboard: each project's tickets, workflow and background sessions. |
 | | `start-project` | Starts the project's dev servers and containers and opens the app in the browser. |

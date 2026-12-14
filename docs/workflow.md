@@ -72,6 +72,12 @@ flowchart TD
     decision -. "read by the daily wiki task" .-> wikitasks
     decision --> cleanup["Stop the ticket's dev servers;<br/>delete branch, worktree,<br/>.scratch and .handoffs"]
 
+    phone(["/build-from-phone<br/>cloud session, by voice"]):::cmd --> phonepick["Project from the brain;<br/>its pages and open issues"] --> phonegrill{"Interview,<br/>one question at a time"}:::gate
+    phonegrill --> phonespec["to-spec: spec issue"]:::pocock --> phonetickets["to-tickets: missing tickets<br/>as sub-issues"]:::pocock --> phonebreak{"Breakdown OK?"}:::gate
+    phonebreak --> phonebuild["implement-spec: subagents,<br/>one draft PR"]:::pocock --> phonereview["code-review<br/>in a fresh agent"]:::pocock --> phoneproof["Tests, CI,<br/>screenshots"] --> phonecard{"Card: go or no?"}:::gate
+    phonecard -- "go" --> phonemerge["Squash-merge, close issues,<br/>brain note: raw/Name"]
+    phonecard -- "no + reason" --> phonebuild
+
     delcomment(["/delete-comment"]):::cmd --> ratchet{"Comment ratchet<br/>installed?"}
     ratchet -- "no: copy the script, write the baseline,<br/>wire it into the repo's checks" --> sortcomments
     ratchet -- "yes" --> sortcomments["Sort every comment<br/>into one kind"]
