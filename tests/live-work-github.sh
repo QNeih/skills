@@ -16,7 +16,7 @@ run_ticket() {
 }
 bq() { printf 'api graphql -F owner=QuinnNei -F name=acme -F number=%s' "$1"; }
 blk() { printf '{"data":{"repository":{"issue":{"blockedBy":{"nodes":[%s]}}}}}' "$1"; }
-issue() { printf '{"number":%s,"title":"%s","body":"%s","state":"OPEN","labels":[%s],"comments":[%s]}' "$1" "$2" "$3" "$4" "$5"; }
+issue() { printf '{"number":%s,"title":"%s","body":"%s","state":"OPEN","url":"https://github.com/QuinnNei/acme/issues/%s","labels":[%s],"comments":[%s]}' "$1" "$2" "$3" "$1" "$4" "$5"; }
 
 fixture_project acme 'board: github' 'project: 4' 'repo: QuinnNei/acme'
 acme="$PROJECTS_ROOT/acme/acme"
@@ -32,9 +32,9 @@ gh_can 'project item-list 4 --owner QuinnNei -L 200 --format json' '{"items":[
 gh_can "$(bq 1)" "$(blk '')"
 gh_can "$(bq 2)" "$(blk '')"
 gh_can "$(bq 3)" "$(blk '{"number":1,"state":"OPEN","repository":{"nameWithOwner":"QuinnNei/acme"}}')"
-gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state' \
+gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' \
   "$(issue 2 'Login fails on Safari' 'The login button does nothing on Safari 18.' '{"name":"bug"},{"name":"urgent"}' '{"author":{"login":"maria"},"body":"Reproduced on Safari 18.2 only."}')"
-gh_can 'issue view 1 --repo QuinnNei/acme --json number,title,body,labels,comments,state' \
+gh_can 'issue view 1 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' \
   "$(issue 1 'Add export button' 'Export the list as CSV.' '' '')"
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'
 gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"}]}]}'
