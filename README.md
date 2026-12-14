@@ -3,7 +3,7 @@
 Claude Code skills that take a ticket from the board to a reviewed pull request. I type `/work KEY`, or `/work` and choose from the open tickets: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, build test-first in subagents, or break a big ticket down) and works it. `/send` then commits, tests, rebases and opens the pull request. The flow stops only where a person has to decide, and it never merges.
 
 - **Boards:** GitHub Projects, Jira and Azure DevOps, through their CLIs and MCP servers; a private project can use its repo's issues alone, without a board.
-- **Built from:** Markdown skills for Claude Code, Bash scripts without comments and with their own tests (`bash tests/run.sh`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
+- **Built from:** Markdown skills for Claude Code, Bash scripts without comments and with their own tests (`bash tests/run.sh`), one mod for the Claude app (`mods/`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
 - **On a GitHub board** the same flow starts from my local dashboard app (a private repo), without typing the commands.
 
 ## Workflow
@@ -45,6 +45,15 @@ flowchart TD
 | | `delete-comment` | Deletes a repo's code comments: usage goes into `--help`, reasons into ADRs, hacks onto the board, and a ratchet lets the count only drop. |
 | **Setup** | `new-project` | Sets up a project: folder, code repo and board; creates only what's missing. |
 | | `wiki` | Gives a project a wiki in my second brain, fed once a day from the project's notes. |
+
+## In the Claude app
+
+Two things show a ticket session's place without leaving the app:
+
+- **Session title.** `/work` and `/send` rename the session at each step: `SKL-142 · 3/5 review`. The steps are `claim`, `build`, `review`, `send` and `pr`.
+- **Ticket row.** The mod in [`mods/ticket-row`](mods/ticket-row) draws a row above the prompt with the steps and three keys: `t` opens the ticket, `p` the PR, `e` the proof. Its README says how to load it.
+
+Both read the session's status file, which `ticket-status.sh` writes ([ADR 0009](docs/adr/0009-a-ticket-sessions-status-lives-in-a-file-the-skills-write.md)).
 
 ## Install
 

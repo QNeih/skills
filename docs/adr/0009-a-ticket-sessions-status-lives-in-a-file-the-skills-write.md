@@ -9,6 +9,7 @@ Rejected: a tool the mod registers and the skills call at each step. The skills 
 ## Consequences
 
 - The status file carries the list of steps, so the ticket row holds no copy of it: a new step is a change to `ticket-status.sh` alone.
+- The ticket row learns of a change without watching the file: it reads the file again after every Bash call that names `ticket-status.sh`, and at the end of each turn.
 - The proof is the `proof` key, a file or a URL, set with `ticket-status.sh set --proof`. It stays empty until a verification skill exists and sets it.
 - A send that ends without a PR is still on the last step; `--as` replaces the step's name in the title with `closed`, `done` or `pushed`.
 - Without a session id nothing is stored and `set` still prints the title, so a caller needs no branch for it.
