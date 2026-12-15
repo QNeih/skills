@@ -176,9 +176,13 @@ Paths: `git diff --name-only origin/<base>...HEAD` that still exist. This covers
 
 ## 6. Push
 
-`git push --force-with-lease -u origin HEAD` (`Operation not permitted` → rerun unsandboxed). The lease is there because the rebase may have rewritten commits that `/work` already pushed. Fails → stop and show the output.
+```bash
+bash ${CLAUDE_SKILL_DIR}/push.sh [--ticket <id>]
+```
 
-**Status**, in `push-only` mode: `pr`, with `--as pushed`.
+With the ticket's id when the send has a ticket. It pushes the branch with `--force-with-lease`, because the rebase may have rewritten commits that `/work` already pushed. An `error:` line (exit 1) → stop and show the output; it names `Operation not permitted` → rerun the call unsandboxed.
+
+**Status**: nothing to record by hand. Where the host takes no PR, the push is the send's last step and the script records it as `pushed`; it then prints a `title:` line, and an app session renames itself to it as above.
 
 **Done when:** `origin/<branch>` equals `HEAD`.
 
