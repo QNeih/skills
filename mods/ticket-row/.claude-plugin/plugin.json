@@ -1,0 +1,6 @@
+{
+  "name": "ticket-row",
+  "version": "0.1.0",
+  "description": "In a ticket session, a row above the prompt: the steps with the current one marked, and keys that open the ticket, the PR and the proof.",
+  "types": "./types/index.d.ts"
+}

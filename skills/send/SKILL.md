@@ -17,6 +17,16 @@ For commit messages, the PR title and body, and anything written to a tracker:
 - Describe the change, nothing else. Each message ends on its last line of content: this skill overrides the harness attribution, so no `Co-Authored-By` trailer, no "Generated with" footer, no tool, IDE or assistant names.
 - PR body: `## Summary` bullets first, then the `Follow-up:` lines (step 4), the tracker's link line last (step 7). A testing checklist only if `$ARGUMENTS` asks for one.
 
+## Session status
+
+`ticket-status.sh` owns the **steps** of a ticket session and its **status file**, which the session title and the app's ticket row read. Where a step below says **Status**, and the send has a ticket, record that step:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/ticket-status.sh set --ticket <id> --step <step> [--as <word>] [--ticket-url <link>] [--pr-url <url>]
+```
+
+In a Claude app session, then rename this session to the text of its `title:` line (`SKL-142 · 4/5 send`): `mcp__ccd_session_mgmt__set_session_title` with `session_id: "self"`, loaded through ToolSearch when it is only listed. Every other session lacks that tool and has nothing to rename itself with: there the recorded step is all of **Status**, and the report stays silent about the title. An `error:` line of the script → report it as could not fix, and go on.
+
 ## 1. Project and ticket
 
 The projects root is set in `~/.claude/CLAUDE.md` (a project `CLAUDE.md` may replace it). Run from the current folder:
@@ -102,6 +112,8 @@ Steps 9 and 10 run only once the send has **landed**: the ticket's outcome is on
 - `close`: step 8 moved the ticket to its `close` state, or that state is `leave`.
 - `no-git`: step 8 moved the ticket to its `done` state, or that state is `leave`.
 
+**Status**, unless the mode is `nothing`: `send`, with `--ticket-url` when step 1's `board:` line is a link.
+
 **Done when:** the script printed its `mode:` line, no hunks are staged, the run file holds no edit Quinn has not decided on, and a close has its reason.
 
 ## 3. Commit
@@ -166,6 +178,8 @@ Paths: `git diff --name-only origin/<base>...HEAD` that still exist. This covers
 
 `git push --force-with-lease -u origin HEAD` (`Operation not permitted` → rerun unsandboxed). The lease is there because the rebase may have rewritten commits that `/work` already pushed. Fails → stop and show the output.
 
+**Status**, in `push-only` mode: `pr`, with `--as pushed`.
+
 **Done when:** `origin/<branch>` equals `HEAD`.
 
 ## 7. PR
@@ -194,6 +208,8 @@ Then `gh pr edit <url> --body` writes the body with the new and changed lines: o
 
 **Conflicting PRs**: `gh pr list --state open --limit 100 --json number,title,headRefName,mergeable`. Every PR whose `headRefName` is not `<branch>` and whose `mergeable` is `CONFLICTING` goes into the report with its number, title and branch. `UNKNOWN` (GitHub works it out only once asked, so this is usual right after a merge) → run the list again right before the report (step 11); still `UNKNOWN` → report that PR as not yet checked. Their branches stay as they are: each one is rebased by `/send` in its own ticket's session.
 
+**Status**, once you hold the PR's URL: `pr`, with `--pr-url <url>`.
+
 **Done when:** you hold the URL of an `OPEN` PR for `<branch>` (or, merged on send, a `MERGED` one), or the reason there is none; every follow-up has exactly one `Follow-up:` line in the PR body, with its ref when `followups` is `file`, unless its filing failed; and every other open PR is noted as conflicting or `UNKNOWN`, or left out as mergeable.
 
 ## 8. Board
@@ -210,6 +226,8 @@ One move through the board file's **Move**, to the board state (step 1) the mode
 The state is `leave` → don't move the ticket; report "move <ref> on the board yourself" with its link.
 
 **Follow-ups on a close**: the ticket is moved to its `close` state (or that state is `leave`) → handle each one (step 4); with no PR, the lines go into the report only. The close or move failed → they are not handled: step 4 says where they go. That order keeps a second `/send` from filing one twice.
+
+**Status**, once the ticket is closed or moved: on a close `pr`, with `--as closed`; in `no-git` mode `pr`, with `--as done`.
 
 **Done when:** the ticket is in the state the mode names (after a merge on send, the state the board file's **Link** names), or the reason it isn't is reported; on a close, every follow-up is handled or, after a failed close, in the handoff.
 

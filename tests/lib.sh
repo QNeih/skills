@@ -48,6 +48,8 @@ Live tests (claude -p, macOS only)
                                                    (comma-separated) the tools, CLAUDE_BUDGET the
                                                    dollar limit. Exits 3 at a usage limit: no result.
   claude_said                                      every text the assistant printed in the last run
+  status_of <ticket id> <key>                      a key of the status file a run wrote for that ticket
+                                                   (runs write them to $FIX/ticket-status): the newest one's, empty when none
   A run cannot write to the real vault, ~/.claude/skills or the projects root: a blocked write
   fails the test as `guard`. REAL_VAULT, REAL_HOME and REAL_PROJECTS_ROOT override the three.
 HELP
@@ -266,7 +268,7 @@ run_claude() {
   local claude_dir last=
   claude_dir=$(dirname "$claude")
   case ":$PATH:" in *":$claude_dir:"*) ;; *) last=$(printf ':%q' "$claude_dir") ;; esac
-  printf 'export PATH=%q:"$PATH"%s\n' "$path" "$last" > "$FIX/claude-env.sh"
+  printf 'export PATH=%q:"$PATH"%s\nexport TICKET_STATUS_DIR=%q\n' "$path" "$last" "$FIX/ticket-status" > "$FIX/claude-env.sh"
   CLAUDE_RECORD="$FIX/claude-record.jsonl"
   (cd "$dir" && CLAUDE_ENV_FILE="$FIX/claude-env.sh" guard_exec "$claude" -p "$prompt" --permission-mode acceptEdits --add-dir "$FIX" \
     --settings '{"disableAllHooks":true}' \
@@ -278,6 +280,10 @@ run_claude() {
   [ -z "$limit" ] || { echo "no test result: the run hit a usage limit, so its checks say nothing about the skill."; echo "$limit"; exit 3; }
   CLAUDE_OUT=$(claude_answer "$CLAUDE_RECORD")
   local g; g=$(guard_check "$CLAUDE_RECORD") || { fail "guard"; echo "$g"; }
+}
+status_of() {
+  local files; files=$(ls -tr "$FIX"/ticket-status/*.json 2>/dev/null); [ -n "$files" ] || return 0
+  cat $files | jq -rs --arg t "$1" --arg k "$2" '[.[] | select(.ticket == $t)][-1][$k] // ""'
 }
 claude_said() {
   jq -rR 'fromjson? | select(.type == "assistant") | .message.content[]? | select(.type == "text") | .text' "$CLAUDE_RECORD"

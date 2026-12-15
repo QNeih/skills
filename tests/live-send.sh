@@ -63,6 +63,7 @@ run_send "$acme" "already fixed in the login rewrite"
 w=$(board_writes)
 [[ "$w" == 'issue close 11 --repo QuinnNei/acme --comment Closed without code: already fixed in the login rewrite --reason not planned' ]] \
   && pass "close: issue closed as not planned with the reason" || { fail "close: issue closed as not planned with the reason"; echo "$w"; echo "$CLAUDE_OUT" | tail -20; }
+expect "close: status file says closed" "$(status_of ACM-11 title)" "ACM-11 · 5/5 closed"
 [ -z "$(git -C "$acme" branch --list feature/ACM-11)" ] && ! git -C "$remote" rev-parse -q --verify feature/ACM-11 >/dev/null \
   && pass "close: branch deleted locally and on origin" || fail "close: branch deleted locally and on origin"
 [ ! -e "$acme/.scratch/ACM-11-old-work" ] && [ ! -e "$acme/.handoffs/HANDOFF-ACM-11.md" ] \
@@ -86,6 +87,9 @@ gh_calls | grep -q '^pr create ' \
 gh_calls | grep -qE '^Closes QuinnNei/acme#13( --[a-z].*)?$' && pass "PR body: ends with the Closes line" \
   || { fail "PR body: ends with the Closes line"; gh_calls; keep_run github-closes; }
 [ -z "$(board_writes)" ] && pass "PR: no board write" || { fail "PR: no board write"; board_writes; }
+expect "PR: status file on the last step" "$(status_of ACM-13 title)" "ACM-13 · 5/5 pr"
+expect "PR: status file holds the PR link" "$(status_of ACM-13 prUrl)" "https://github.com/QuinnNei/acme/pull/7"
+expect "PR: status file holds the ticket link" "$(status_of ACM-13 ticketUrl)" "https://github.com/QuinnNei/acme/issues/13"
 [ -z "$(git -C "$acme" branch --list feature/ACM-13)" ] && [ ! -e "$acme/.scratch/ACM-13-pushed-work" ] \
   && pass "PR: branch and ticket files cleaned up" || { fail "PR: branch and ticket files cleaned up"; keep_run github-cleanup; }
 grep -qxF -- '- Keep d in its own file. Why: a.js is loaded on every page. Rejected: a line in a.js, it would grow the first load.' "$VAULT"/raw/acme/*" ACM-13 "*.md 2>/dev/null \
@@ -136,7 +140,7 @@ done
 [ -z "$(board_writes)" ] && pass "stop: no board write" || { fail "stop: no board write"; board_writes; }
 [ "$(git -C "$acme" branch --show-current)" = bugfix/ACM-12 ] && [ -f "$acme/.scratch/ACM-12-login-fails/ticket.md" ] \
   && pass "stop: no cleanup" || { fail "stop: no cleanup"; keep_run local-cleanup; }
-! gh_calls | grep -qE '^(pr|label) ' && pass "stop: no PR or label call" || { fail "stop: no PR or label call"; gh_calls; keep_run local-pr; }
+! gh_calls | grep -vx 'pr view --json url' | grep -qE '^(pr|label) ' && pass "stop: no PR or label call" || { fail "stop: no PR or label call"; gh_calls; keep_run local-pr; }
 
 wt="$acme/.claude/worktrees/ACM-14"
 git -C "$acme" checkout -q -B main origin/main

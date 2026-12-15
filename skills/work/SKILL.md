@@ -1,12 +1,12 @@
 ---
 name: work
 description: Start a ticket from the project's board — claim it, cut its branch, import it to .scratch, then start the route that works on it.
-argument-hint: "[KEY-12 | 12], or nothing for the top unblocked ticket"
+argument-hint: "[KEY-12 | 12], or nothing to pick from the open tickets"
 ---
 
 # Work
 
-`/work [KEY-12|12]` starts one ticket: claim it on the project's board, cut its branch, import it to `ticket.md`, write the handoff, then print the route and start it. `/send` ships the work later.
+`/work [KEY-12|12]` starts one ticket: claim it on the project's board, cut its branch, import it to `ticket.md`, write the handoff, then print the route and start it. Without an argument it offers the open tickets to choose from. `/send` ships the work later.
 
 The steps are the same on every board. What a board does at a step lives in its **board file**, read once in step 1:
 
@@ -23,6 +23,16 @@ bash ${CLAUDE_SKILL_DIR}/settings.sh get <dir> <state>
 ```
 
 It prints the project's value, else the usual one for the kind of board. Nothing printed → ask Quinn once: "Which state does <starting work on a ticket, or a PR opening> move a ticket to in <project>? Name the state, or `leave`." Save the answer with `bash ${CLAUDE_SKILL_DIR}/settings.sh publish <dir> <state> "<answer>"` (in a customer repo it is only saved, not committed); a `could not fix:` line → report it as could not fix, with its cause. No settings file (`board: none` or `project: none`) → ask, don't save.
+
+## Session status
+
+`ticket-status.sh` owns the **steps** of a ticket session and its **status file**, which the session title and the app's ticket row read. Where a step below says **Status**, record that step:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/ticket-status.sh set --ticket <id> --step <step> [--ticket-url <link>]
+```
+
+In a Claude app session, then rename this session to the text of its `title:` line (`SKL-142 · 1/5 claim`): `mcp__ccd_session_mgmt__set_session_title` with `session_id: "self"`, loaded through ToolSearch when it is only listed. Every other session lacks that tool and has nothing to rename itself with: there the recorded step is all of **Status**, and the report stays silent about the title. An `error:` line of the script → report it as could not fix, and go on.
 
 ## 1. Project and board
 
@@ -47,12 +57,24 @@ bash ${CLAUDE_SKILL_DIR}/project.sh
 - `$ARGUMENTS` matches `[A-Z][A-Z0-9]+-[0-9]+` → that id.
 - Digits, with or without `#` → on a number-only tracker (`OTHER.md` › Ids) the digits are the id; else `<key>-<digits>`, `<key>` from the lookup's `key:`. No key → on GitHub the digits are the id; elsewhere stop and ask for the full id.
 - A number-only tracker's ref (`AB#1234`) → its number is the id. A GitHub ref (`owner/repo#12`) → its number, read as digits above.
-- Empty → the board file's **Pick**: print the ranked list of unblocked tickets to Quinn, then take its top ticket.
+- Empty → the board file's **Pick** gives the ranked list of unblocked tickets; then **Choose**.
 - Anything else → stop and ask for a ticket.
 
-Then the board file's **Find**.
+**Choose**, only without an argument:
 
-**Done when:** one ticket id and its ref, found on the board; with no argument, the ranked list is printed.
+1. Print the ranked list to Quinn as text, before any other call: one line per ticket, top first, in the form the board file's **Pick** gives (`SKL-12 · <title>`).
+2. Which ticket. One ticket listed → that one. Several → ask Quinn one question with AskUserQuestion, "Which ticket do you want to start?": its options are the top four of the list in their order, each with the id as label and the title as description, and Quinn may name another id instead. The question cannot be asked (no such tool, or the call is refused, as in a run nobody watches) → the top ticket.
+3. Where it runs. The tool `mcp__ccd_session__start_session` exists, loaded or listed for ToolSearch (a Claude app session) → the ticket gets a session of its own:
+   - Call it with `initiation: "user_asked"`, `title: "<id> · <ticket title>"` cut to 59 characters, `name` the id in lower case, `prompt: "Run /work <id>: invoke the work skill with the argument <id>."` and `background: "Quinn chose ticket <id> (<ticket title>) from the open tickets of <project>'s board, through /work without an argument. This session works on that one ticket."`
+   - `use_worktree`: `false` when this session runs in the main checkout (`git rev-parse --git-dir` and `git rev-parse --git-common-dir` name the same folder), so that session's `/work` cuts the ticket worktree itself; `true`, with `branch_name: "<id>"`, when this session runs in a linked worktree. Without git, leave both out.
+   - It started → print `Started <id> in its own session: <the session's name>` and end here: the steps below run in that session.
+   - It is refused → print the refusal and go on in this session.
+
+   No such tool → go on in this session.
+
+A ticket that goes on in this session: the board file's **Find**, then **Status**: `claim`, with `--ticket-url` when the ticket has a link: the one the board file's **Import** gives as `--board`.
+
+**Done when:** without an argument, the ranked list is printed; and either one ticket id and its ref are found on the board and the step `claim` is recorded, or the chosen ticket runs in a session of its own.
 
 ## 3. Claim
 
@@ -144,7 +166,7 @@ Print what the steps could not fix, and why, then this line:
 Route: /<skill> — <one-line reason>
 ```
 
-Then start the route in this session, with the `ticket.md` path as its input. With git, all of the route's code work happens in the worktree from step 4, by path as step 4 says:
+Then start the route in this session, with the `ticket.md` path as its input. **Status**: `build` as the route starts, `review` right before `code-review` runs. With git, all of the route's code work happens in the worktree from step 4, by path as step 4 says:
 
 - `/implement` → right away, hand the coding to one sub-agent: Agent tool, with model and effort from the `## Model routing` section of the shared rules, task type "routine edits". The call fails → that section's rules say which model to rerun it on.
   - Its brief, every path absolute: read `~/.agents/skills/implement/SKILL.md` and do its implementing, testing and commit, since the review runs in this session afterwards; input the `ticket.md` path; work in the worktree from step 4, running git in it (from a session started inside it, plain `git`; otherwise `git -C <wt>`), one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout; commit messages describe the change only: no `Co-Authored-By` trailer, no "Generated with" footer, no tool, IDE or assistant names; report what changed, the test results and what it could not fix, and why.

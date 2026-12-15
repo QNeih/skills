@@ -60,6 +60,22 @@ _Avoid_: scratch state, ticket notes
 The top of a ticket's `ticket.md` that scripts and skills read: the title line with the ticket's id, then its ref, branch, base and board link. Everything below it is text for the agent.
 _Avoid_: front matter, metadata, ticket head
 
+**Step**:
+A named point in a ticket session's work, in the order `ticket-status.sh steps` prints: `claim`, `build`, `review`, `send`, `pr`. The session title shows it as `<ticket id> · <index>/<total> <step>`.
+_Avoid_: phase, stage, state
+
+**Status file**:
+One session's record of the ticket it works on: the ticket's id, its step, and the links to the ticket, the PR and the proof. It lives under the Claude config folder, named after the session, so it outlasts the ticket files. `ticket-status.sh` is the one script that writes it.
+_Avoid_: state file, session file, progress file
+
+**Proof**:
+The evidence of a human-style test of a ticket's work, such as screenshots or readable command output: a file or a URL, recorded in the status file. Empty until a verification skill writes it.
+_Avoid_: evidence, test report
+
+**Ticket row**:
+The row the `ticket-row` mod draws above the prompt of a ticket session: the steps with the current one marked, and the keys that open the ticket, the PR and the proof. It shows what the status file says and holds no state of its own.
+_Avoid_: status bar, stepper, band
+
 **Could not fix**:
 Something a session could not fix or do, always reported with its cause as a line of the session's report.
 _Avoid_: still open, known issue
