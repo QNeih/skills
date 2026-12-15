@@ -9,6 +9,7 @@ A skill is text a model follows, and a model that reads or writes a file format 
 - `project.sh`: which project a folder belongs to, its layout and its board.
 - `origin.sh`: the URL of a checkout's origin: its host, the owner and repo in its path, and whether the host is GitHub.
 - `checkout.sh`: which folder is a project's main checkout, and the root of the work tree a folder is in.
+- `ticket-status.sh`: the steps of a ticket session, its title and its status file.
 
 `decision-note.sh` reads a ticket header through `ticket-files.sh read`; `project.sh`, `board.sh` and `sentry-projects.sh` read settings through `settings.sh get`; `project.sh`, `settings.sh`, `board.sh` and `worktree.sh` read the origin through `origin.sh`; `project.sh`, `settings.sh`, `board.sh`, `worktree.sh` and `ticket-files.sh` find the main checkout through `checkout.sh`.
 

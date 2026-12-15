@@ -199,6 +199,15 @@ expect "issues: list leaves out a ticket with an open blocker" "$(wc -l <<<"$out
 expect "issues: list reads the open issues of origin's repo" "$(gh_calls | head -1)" "issue list --repo QuinnNei/priv --state open -L 200 --json number,title,labels"
 grep -q '^project ' "$GH_LOG" && fail "issues: list reads no Project" || pass "issues: list reads no Project"
 
+git branch feature/7
+git update-ref refs/remotes/origin/bugfix/4 HEAD
+out=$(t list 2>"$FIX/taken.err")
+expect "issues: list leaves out a ticket with a branch here or on origin" "$out" $'2\t\tOld plain'
+expect "issues: list names each taken ticket with its branch" "$(cat "$FIX/taken.err")" $'taken: 4 origin/bugfix/4\ntaken: 7 feature/7'
+git branch -D feature/7 >/dev/null
+git update-ref -d refs/remotes/origin/bugfix/4
+expect "issues: list offers the ticket again once its branch is gone" "$(t list 2>&1 | wc -l | tr -d ' ')" "3"
+
 gh_can 'issue view 4 --repo QuinnNei/priv --json number,title,body,labels,comments,state,url' '{"number":4,"title":"Urgent free","body":"Text","state":"OPEN","url":"https://github.com/QuinnNei/priv/issues/4","labels":[{"name":"urgent"}],"comments":[]}'
 : > "$GH_LOG"
 out=$(t show 4)
@@ -222,6 +231,9 @@ expect "issues: close comments" "$(gh_calls | tail -1)" "issue close 4 --repo Qu
 
 bash "$REPO_DIR/skills/work/settings.sh" set . key PRV >/dev/null
 expect "issues: a key works as on a Project" "$(t status PRV-4 done)" "4: unchanged, board: issues has no status"
+git branch feature/2
+git branch feature/PRV-7
+expect "issues: with a key, the branch that counts carries the key" "$(t list 2>&1 >/dev/null)" "taken: 7 feature/PRV-7"
 
 fixture_project_flat lone 'board: issues'
 cd "$PROJECTS_ROOT/lone" || exit 1

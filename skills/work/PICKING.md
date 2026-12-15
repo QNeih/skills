@@ -31,6 +31,6 @@ Sort the unblocked tickets by each rule in order; a later rule only breaks ties 
 5. `updated`, newest first.
 6. Lower key number.
 
-Print the ranked list (key, title, the rule that placed it) and take the top row.
+The ranked list is these tickets in that order: key, title, and the rule that placed each.
 
-**Done when:** exactly one key is chosen and the list is printed.
+**Done when:** you hold the ranked list.

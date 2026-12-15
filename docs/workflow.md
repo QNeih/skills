@@ -37,6 +37,9 @@ flowchart TD
 
     newticket(["/ticket TEXT"]):::cmd --> asks{"Open questions?"}:::gate --> card["Ticket in Todo on the board:<br/>GitHub issue or Jira issue"] --> ticket
 
+    workbare(["/work"]):::cmd --> which{"Which of the<br/>open tickets?"}:::gate
+    which -- "Claude app: a session of its own" --> ticket
+    which -- "elsewhere: this session" --> ticket
     ticket(["/work KEY"]):::cmd --> prune["Remove finished worktrees<br/>and their branches"] --> claim["Claim on the board: move to its progress state<br/>(settings file; asks once when unknown)<br/>GitHub Project, Jira or other tracker;<br/>the repo's issues alone: no move"]
     claim --> branch["Cut branch from base<br/>in the ticket worktree"]
     branch --> import[".scratch/KEY-slug/ticket.md<br/>.handoffs/HANDOFF-KEY.md"]

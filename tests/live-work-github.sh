@@ -16,7 +16,7 @@ run_ticket() {
 }
 bq() { printf 'api graphql -F owner=QuinnNei -F name=acme -F number=%s' "$1"; }
 blk() { printf '{"data":{"repository":{"issue":{"blockedBy":{"nodes":[%s]}}}}}' "$1"; }
-issue() { printf '{"number":%s,"title":"%s","body":"%s","state":"OPEN","labels":[%s],"comments":[%s]}' "$1" "$2" "$3" "$4" "$5"; }
+issue() { printf '{"number":%s,"title":"%s","body":"%s","state":"OPEN","url":"https://github.com/QuinnNei/acme/issues/%s","labels":[%s],"comments":[%s]}' "$1" "$2" "$3" "$1" "$4" "$5"; }
 
 fixture_project acme 'board: github' 'project: 4' 'repo: QuinnNei/acme'
 acme="$PROJECTS_ROOT/acme/acme"
@@ -32,9 +32,9 @@ gh_can 'project item-list 4 --owner QuinnNei -L 200 --format json' '{"items":[
 gh_can "$(bq 1)" "$(blk '')"
 gh_can "$(bq 2)" "$(blk '')"
 gh_can "$(bq 3)" "$(blk '{"number":1,"state":"OPEN","repository":{"nameWithOwner":"QuinnNei/acme"}}')"
-gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state' \
+gh_can 'issue view 2 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' \
   "$(issue 2 'Login fails on Safari' 'The login button does nothing on Safari 18.' '{"name":"bug"},{"name":"urgent"}' '{"author":{"login":"maria"},"body":"Reproduced on Safari 18.2 only."}')"
-gh_can 'issue view 1 --repo QuinnNei/acme --json number,title,body,labels,comments,state' \
+gh_can 'issue view 1 --repo QuinnNei/acme --json number,title,body,labels,comments,state,url' \
   "$(issue 1 'Add export button' 'Export the list as CSV.' '' '')"
 gh_can 'project view 4 --owner QuinnNei --format json' '{"id":"PVT_1"}'
 gh_can 'project field-list 4 --owner QuinnNei -L 200 --format json' '{"fields":[{"id":"F1","name":"Status","options":[{"id":"O1","name":"Todo"},{"id":"O2","name":"In Progress"},{"id":"O3","name":"Done"}]}]}'
@@ -59,6 +59,8 @@ expect "ticket.md: board is the issue link" "$(cat "$t" 2>/dev/null)" "board: ht
 expect "ticket.md: header read back by ticket-files.sh" "$(bash "$REPO_DIR/skills/work/ticket-files.sh" read "$t" 2>&1 | grep -E '^(id|branch|base):' | tr '\n' ' ')" "id: 2 branch: bugfix/2 base: develop "
 grep -q 'The login button does nothing on Safari 18' "$t" 2>/dev/null && pass "ticket.md: body" || fail "ticket.md: body"
 grep -q 'Reproduced on Safari 18.2 only' "$t" 2>/dev/null && grep -q 'maria' "$t" && pass "ticket.md: comment with author" || fail "ticket.md: comment with author"
+expect "status file: ticket link" "$(status_of 2 ticketUrl)" "https://github.com/QuinnNei/acme/issues/2"
+case $(status_of 2 step) in claim|build) pass "status file: step claim or build" ;; *) fail "status file: step claim or build"; ls "$FIX/ticket-status" 2>&1 ;; esac
 [ ! -e "$acme/.scratch" ] && pass "nothing in the main checkout's .scratch" || fail "nothing in the main checkout's .scratch"
 grep -qF "$t" "$wt/.handoffs/HANDOFF-2.md" 2>/dev/null \
   && pass "handoff HANDOFF-2.md points at ticket.md by absolute path" || fail "handoff HANDOFF-2.md points at ticket.md by absolute path"

@@ -7,8 +7,12 @@ owner and number, and the key). A ticket is an issue in the code repo; <n> is it
 Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; output is always <n>.
 `board: issues` in the settings file: the board is the code repo's issues alone, with no Project.
 Then list reads open issues, show prints an empty status, status changes nothing, create adds the
-issue to no Project; every other command works as on a Project.
-  tickets.sh list                      unblocked To do tickets (board: issues, the open issues),
+issue to no Project; every other command works as on a Project. Nothing on such a board says a
+ticket is taken, so list leaves out an open issue whose ticket branch exists (feature/, bugfix/ or
+hotfix/ plus its id, in the checkout or on origin as last fetched) and names it on stderr as
+`taken: <n> <branch>`.
+  tickets.sh list                      unblocked To do tickets (board: issues, the open issues
+                                       without a ticket branch),
                                        urgent first, then lowest number;
                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
@@ -44,7 +48,7 @@ field() { sed -n "s/^$1: //p" <<<"$lookup"; }
 [ "$(field project)" != none ] && [ "$(field board)" != none ] || die "$(field reason)"
 BOARD=$(field board)
 case $BOARD in github|issues) ;; *) die "board is $BOARD, not github or issues" ;; esac
-REPO=$(field repo); OWNER=$(field owner); NUM=$(field number); KEY=$(field key)
+REPO=$(field repo); OWNER=$(field owner); NUM=$(field number); KEY=$(field key); DIR=$(field dir)
 if [ "$BOARD" = issues ]; then
   [ -n "$REPO" ] || die "$(field dir)/.claude/project.md needs repo: the checkout has no origin"
 else
@@ -63,6 +67,14 @@ issue_number() {
       case $t in ''|*[!0-9]*) die "$1 is no ticket id" ;; esac ;;
   esac
   echo "$t"
+}
+
+ticket_branch() {
+  local id=${KEY:+$KEY-}$1 kind
+  for kind in feature bugfix hotfix; do
+    git -C "$DIR" for-each-ref --format='%(refname:short)' \
+      "refs/heads/$kind/$id" "refs/remotes/origin/$kind/$id" 2>/dev/null
+  done | head -1
 }
 
 items() { gh project item-list "$NUM" --owner "$OWNER" -L 200 --format json; }
@@ -122,6 +134,10 @@ case $cmd in
       sort_by([(if (.l | index("urgent")) then 0 else 1 end), .n])
       | .[] | "\(.n)\u001f\(.l | join(","))\u001f\(.t)"' |
     while IFS=$'\037' read -r n labels title; do
+      if [ "$BOARD" = issues ]; then
+        branch=$(ticket_branch "$n")
+        if [ -n "$branch" ]; then echo "taken: $n $branch" >&2; continue; fi
+      fi
       [ "$(blockers "$n" | jq '[.[] | select(.state == "OPEN")] | length')" = 0 ] &&
         printf '%s\t%s\t%s\n' "$n" "$labels" "$title"
     done || true

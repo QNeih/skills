@@ -49,7 +49,9 @@ After a merge on send, the PR's base decides:
 
 ## Pick
 
-`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. Print them to Quinn as `<id> · <title>`; without a key, `#<n> · <title>`.
+`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues without a ticket branch), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. The ranked list shows them as `<id> · <title>`; without a key, `#<n> · <title>`.
+
+With `board: issues` it also prints one `taken: <n> <branch>` line on stderr for each open issue it left out because that branch exists. Name those under the ranked list as taken, with their branch; they are not offered.
 
 Nothing listed → say so and ask which ticket; wait for the answer.
 
