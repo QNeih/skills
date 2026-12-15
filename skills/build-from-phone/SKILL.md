@@ -63,13 +63,20 @@ Every subagent starts fresh (no fork). A Pocock skill a subagent needs, such as 
 
 ## 2. Read
 
+Read the project page and every **vision page** yourself, in full: each vault page the project page links whose title holds "vision", "ideas", "plan" or "spec". Quinn writes his ideas there first, so they are often ahead of the issues.
+
 Have an explorer read and summarise, in at most 30 lines:
 
-- the project page and every vault page it links under ideas, plans or specs;
+- every other vault page the project page links, whatever its section;
 - the repo's open issues (`gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100'`, pull requests dropped);
 - the checkout's `README.md`, `CLAUDE.md`, `GLOSSARY.md` and `docs/adr/`.
 
-**Done when:** you can name each feature candidate with its source (a page section or an issue number) and the open issues each one already covers.
+Then list the **drift** between brain and tracker:
+
+- **Conflicts**: a vision line and an issue that disagree, or an earlier vision line a later one supersedes.
+- **Vault bugs**: bugs written on a vault page with no issue.
+
+**Done when:** you can name each feature candidate with its source (a page section or an issue number) and the open issues each one already covers, and every conflict and vault bug is listed.
 
 ## 3. Interview
 
@@ -77,7 +84,8 @@ Load `grilling`, with these changes:
 
 - One question per message in the format under Spoken messages, not a round and without its markup.
 - Never ask something the context, the pages, the issues or the code already answer. Explorers look up facts.
-- Question 1: when Quinn named a feature, restate it in one sentence, mapped onto what the code and pages show, for a yes. When he named none, pick one from step 2's candidates.
+- Conflicts the feature touches come first, one question each: which side is current. The losing issue is edited or closed now; the losing vision line is noted for step 8.
+- Then: when Quinn named a feature, restate it in one sentence, mapped onto what the code and pages show, for a yes. When he named none, pick one from step 2's candidates.
 - Before closing, settle `to-spec`'s seams: where the feature is tested, highest seam first.
 
 **Done when:** Quinn confirms a spoken summary of the feature in at most six sentences: problem, behaviour, out of scope, seams.
@@ -87,7 +95,9 @@ Load `grilling`, with these changes:
 1. Load `to-spec`. The interview already happened and the seams are agreed: go straight to writing. Publish to the tracker with labels `ready-for-agent` and `build-from-phone` (create a missing label).
 2. Load `to-tickets` with the spec issue. When an open issue from step 2 already covers a slice, reuse it as that ticket: make it a sub-issue and add the blocking edges, instead of filing a second issue. Present the breakdown spoken: one line per ticket with its blockers, then one question asking whether it is right.
 
-**Done when:** Quinn approved the breakdown, every ticket is a sub-issue of the spec issue, and every blocking edge is set.
+3. File every vault bug from step 2 that no ticket covers as an issue labelled `bug` (create a missing label). Note each number for step 8.
+
+**Done when:** Quinn approved the breakdown, every ticket is a sub-issue of the spec issue, every blocking edge is set, and every vault bug has an issue.
 
 ## 5. Build
 
@@ -134,7 +144,7 @@ Merge? Say go, or no and why.
   1. Squash-merge: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash`.
   2. Close any ticket or spec issue still open, with the comment "Shipped in #<n>".
   3. Delete the integration branch: `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/feature/<slug>`.
-  4. Write the brain note to the vault's `raw/<YYYY-MM-DD>-<repo name>-build.md`. First line: `Build from phone in <Project> on <YYYY-MM-DD>: <PR link>.` Then `## Shipped`, one line per ticket. Then `## Decisions`, one line per interview decision: what, `Why:`, `Rejected:` the option not taken and its reason (`Rejected: none` when there was none). Commit and push it under the vault's sync rules, with the message `raw: <Project> build`.
+  4. Write the brain note to the vault's `raw/<YYYY-MM-DD>-<repo name>-build.md`. First line: `Build from phone in <Project> on <YYYY-MM-DD>: <PR link>.` Then `## Shipped`, one line per ticket. Then `## Decisions`, one line per interview decision: what, `Why:`, `Rejected:` the option not taken and its reason (`Rejected: none` when there was none). Then bring the vision pages to the current state: rewrite each line the build shipped, changed or a conflict settled (the old wording goes, git keeps it), and link each vault bug to its issue. Commit and push both under the vault's sync rules, with the message `raw: <Project> build`.
   5. Tell Quinn in one line that it is merged.
 - **No**: post Quinn's reason as a PR comment. A fresh fixer works the reason on the integration branch. When the reason adds new behaviour, file a new ticket for it first. A fresh reviewer reviews the round's diff, then go back to step 6 and send a new card.
 
