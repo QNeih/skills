@@ -143,7 +143,7 @@ A **follow-up** is a leftover that stays unfixed: an observation, or a could not
 - `followups` is `file` → file its ticket through the board file's **File**. Title: what is to be done, in the language and style of the sent ticket's title. Body: what is wrong and where; for a could not fix, its cause; last line `Found while sending <PR url>.`, on a close `Found while closing <ref>.` Its line: `Follow-up: <ref of the new ticket> <what, where>`. The filing fails → its line carries no ref, and the output goes into the report verbatim as could not fix.
 - `followups` is `ask` → its line: `Follow-up: <what, where>`. Step 11 asks Quinn about it.
 
-`<what, where>` names the place (file, command or component) and the fault. The ref follows `Follow-up:` directly, and the line is worded without `close`, `fix` or `resolve` in any form, so a merge leaves the filed ticket open.
+`<what, where>` names the place (file, command or component) and the fault. The ref follows `Follow-up:` directly (a line the board file's **File** prints is used as printed), and the line is worded without `close`, `fix` or `resolve` in any form, so a merge leaves the filed ticket open.
 
 A follow-up that is not handled (a stop before step 7, `push-only` mode, or a close whose ticket neither closed nor moved) → with a ticket, append it to `.handoffs/HANDOFF-<id>.md` as one line, `Unfixed: <what, where>` and for a could not fix its cause, unless the handoff already holds it. The next `/send` collects it from there.
 
@@ -287,7 +287,7 @@ For a landed send (step 2).
 - what it could not fix, each with its cause, or "nothing left unfixed"
 - follow-ups, one line each, or "no follow-ups"; for each, the first case that fits:
   - not handled → "not filed", why (the stop, `push-only` mode, or the failed close), and that the handoff holds it
-  - a filed ticket → `<id>: <what>`, `<id>` the new ticket's id as the board file's **File** names it, and whether this run or an earlier one filed it
+  - a filed ticket → `<id>: <what>`, `<id>` the new ticket's id as the board file's **File** names it (its `report:` line as printed, where File prints one), and whether this run or an earlier one filed it
   - its filing failed → "not filed", with the cause as could not fix
   - `followups` is `ask` → listed, with "from an earlier send" when its line was already in the PR body; the report's last line then asks Quinn: `File a ticket for which of these follow-ups?`
 - session and base branches kept and why (`kept: branch` lines); fast-forwarded branches (`updated: branch` lines)

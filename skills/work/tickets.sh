@@ -27,6 +27,11 @@ hotfix/ plus its id, in the checkout or on origin as last fetched) and names it 
   tickets.sh create --title T [--body B] [--label a,b] [--blocked-by n,owner/name#n]
                                        creates the issue, adds it to the Project (board: issues:
                                        to none), prints <n>
+  tickets.sh follow-up <n> <what, where>
+                                       the two lines that name a filed follow-up, with no gh call:
+                                       `line: Follow-up: <owner/name#n> <what, where>` for the PR body,
+                                       `report: <id>: <what, where>` for the report; <id> is <KEY>-<n>,
+                                       without a key #<n>
   tickets.sh block <n> <n|owner/name#n>
                                        marks ticket <n> as blocked by the other ticket; prints `<n>: blocked by <ref>`
   tickets.sh edit <n> [--title T] [--body B]
@@ -218,6 +223,13 @@ case $cmd in
     fi
     echo "$n"
     ;;
+  follow-up)
+    n=$(issue_number "${1:?ticket number}")
+    what=${2:?what and where}
+    id=${KEY:+$KEY-$n}
+    echo "line: Follow-up: $REPO#$n $what"
+    echo "report: ${id:-#$n}: $what"
+    ;;
   block)
     n=$(issue_number "${1:?ticket number}")
     block "$n" "${2:?blocking ticket}"
@@ -251,5 +263,5 @@ case $cmd in
     gh issue close "$n" --repo "$REPO" --comment "$comment" ${reason:+--reason "$reason"} >/dev/null
     echo "closed: $n"
     ;;
-  *) die "usage: tickets.sh list | recent [count] | show <n> | status <n> <status> | create --title T ... | block <n> <ref> | edit <n> [--title T] [--body B] | close <n> --comment TEXT" ;;
+  *) die "usage: tickets.sh list | recent [count] | show <n> | status <n> <status> | create --title T ... | follow-up <n> <what, where> | block <n> <ref> | edit <n> [--title T] [--body B] | close <n> --comment TEXT" ;;
 esac
