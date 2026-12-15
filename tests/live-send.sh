@@ -104,7 +104,7 @@ gh_calls | grep -q '^Follow-up: QuinnNei/acme#31 ' && pass "follow-up: PR body l
 f=$(gh_calls | grep -n '^Follow-up: ' | tail -1 | cut -d: -f1) c=$(gh_calls | grep -n '^Closes QuinnNei/acme#13' | tail -1 | cut -d: -f1)
 [ -n "$f" ] && [ -n "$c" ] && [ "$f" -lt "$c" ] && pass "follow-up: its line stands before the Closes line" \
   || { fail "follow-up: its line stands before the Closes line"; gh_calls; }
-grep -q 'ACM-31' <<<"$CLAUDE_OUT" && pass "follow-up: report names the ticket" || { fail "follow-up: report names the ticket"; echo "$CLAUDE_OUT" | tail -20; }
+grep -qE 'ACM-31|acme#31' <<<"$CLAUDE_OUT" && pass "follow-up: report names the ticket" || { fail "follow-up: report names the ticket"; echo "$CLAUDE_OUT" | tail -20; }
 
 git -C "$acme" checkout -q main && git -C "$acme" checkout -q -b bugfix/ACM-12 && git -C "$acme" push -q -u origin HEAD 2>/dev/null
 ticket "$acme" ACM-12 login-fails main none
@@ -119,8 +119,11 @@ echo 'Left unfinished by this ticket: src/b.js needs the extra last line `module
 : > "$GH_LOG"
 run_send "$acme"
 
-grep -qF "PR on $remote not supported" <<<"$CLAUDE_OUT" && pass "non-GitHub origin: PR on <host> not supported" \
-  || { fail "non-GitHub origin: PR on <host> not supported"; echo "$CLAUDE_OUT" | tail -20; keep_run local-stop; }
+! gh_calls | grep -q '^pr create' && pass "non-GitHub origin: no PR opened" \
+  || { fail "non-GitHub origin: no PR opened"; gh_calls; echo "$CLAUDE_OUT" | tail -20; keep_run local-stop; }
+expect "non-GitHub origin: status file ends on pushed" "$(status_of ACM-12 title)" "ACM-12 · 5/5 pushed"
+! grep -qF '<host>' <<<"$CLAUDE_OUT" && pass "non-GitHub origin: report fills in the host" \
+  || { fail "non-GitHub origin: report fills in the host"; echo "$CLAUDE_OUT" | tail -20; keep_run local-stop; }
 pushed=$(git -C "$remote" rev-parse bugfix/ACM-12 2>/dev/null)
 [ -n "$pushed" ] && [ "$pushed" = "$(git -C "$acme" rev-parse HEAD)" ] && pass "push: remote has HEAD" || fail "push: remote has HEAD"
 git -C "$remote" merge-base --is-ancestor main bugfix/ACM-12 2>/dev/null && pass "rebase: the pushed branch holds origin's new base commit" \
@@ -179,7 +182,7 @@ run_send "$acme"
 rm -f "$ORIGIN_URL"
 gh_calls | grep -qE '^pr (view|list --head)' && ! gh_calls | grep -qE '^(issue create|pr create)' \
   && pass "reused PR: linked follow-up not filed again" || { fail "reused PR: linked follow-up not filed again"; gh_calls; echo "$CLAUDE_OUT" | tail -20; }
-grep -q 'ACM-31' <<<"$CLAUDE_OUT" && pass "reused PR: report names the earlier ticket" || { fail "reused PR: report names the earlier ticket"; echo "$CLAUDE_OUT" | tail -20; }
+grep -qE 'ACM-31|acme#31' <<<"$CLAUDE_OUT" && pass "reused PR: report names the earlier ticket" || { fail "reused PR: report names the earlier ticket"; echo "$CLAUDE_OUT" | tail -20; }
 
 fixture_project beta 'board: github' 'project: 5' 'repo: QuinnNei/beta'
 fixture_note beta

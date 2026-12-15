@@ -276,7 +276,7 @@ For a landed send (step 2).
 - commits, one subject each (leftover fixes and lint commit included)
 - rebase: "up to date", or the `origin/<base>` commit it moved onto and the files whose conflicts were resolved
 - tests: the script that ran, or that the project has none
-- the mode, then: PR URL, new or reused, and whether it was merged on send; `push-only` → this line as is: `PR on <host> not supported`; on a close, "closed without code" and the reason
+- the mode, then: PR URL, new or reused, and whether it was merged on send; `push-only` → the line `PR on <host> not supported`, with step 1's `<host>` in place of the placeholder; on a close, "closed without code" and the reason
 - decisions: "from the ticket", or the decision lines step 1 wrote, one each, or that it wrote `none` because the work held no choice; and each line it rewrote
 - decision note: its path, or "no decision note" and the `reason:` or `error:` line
 - other open PRs that conflict (number, title, branch) or are not yet checked; none → "no other PR conflicts"
