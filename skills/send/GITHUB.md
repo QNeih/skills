@@ -31,6 +31,17 @@ bash ${CLAUDE_SKILL_DIR}/tickets.sh create --title "<title>" --body "<body>"
 
 It prints the new issue number `<m>`. The new ticket's ref is `<repo>#<m>`; its id is `<KEY>-<m>`, else `#<m>`.
 
+The ticket's two lines come from the script, so its ref and its id are never written by hand:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/tickets.sh follow-up <m> "<what, where>"
+```
+
+- `line:` → the follow-up's line in the PR body, as printed.
+- `report:` → the follow-up's line in the report, as printed.
+
+A follow-up an earlier send filed has its ref in the PR body already: the same call with that ref's `<m>` gives its `report:` line.
+
 A failure, by its output:
 
 - It names a created issue (`create: issue <m> exists (<url>) but …`) → the ticket is filed: use `<m>`, and report the output verbatim as could not fix. Creating again would file it twice.

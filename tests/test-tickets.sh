@@ -146,7 +146,12 @@ cd "$PROJECTS_ROOT/acme/acme" || exit 1
 : > "$GH_LOG"
 expect "no key: #<n> is the number" "$(t status '#5' done)" "5: Done"
 err=$(t show ACM-2 2>&1) && fail "no key: a keyed id fails" || expect "no key: a keyed id says why" "$err" "tickets.sh: ACM-2 is no ticket of this board: its tickets are plain numbers"
+: > "$GH_LOG"
+expect "no key: follow-up names the ticket by ref and by #<n>" "$(t follow-up 31 'README.md still names make setup')" $'line: Follow-up: QuinnNei/acme#31 README.md still names make setup\nreport: #31: README.md still names make setup'
+expect "follow-up: makes no gh call" "$([ -z "$(gh_calls)" ] && echo none)" "none"
 bash "$REPO_DIR/skills/work/settings.sh" set . key ACM >/dev/null
+expect "key: follow-up names the ticket by ref and by id" "$(t follow-up ACM-31 'README.md still names make setup')" $'line: Follow-up: QuinnNei/acme#31 README.md still names make setup\nreport: ACM-31: README.md still names make setup'
+err=$(t follow-up 31 2>&1) && fail "follow-up: a missing text fails" || pass "follow-up: a missing text fails"
 expect "key: <KEY>-<n> shows the issue" "$(t show ACM-2 | jq -c .number)" "2"
 expect "key: status takes <KEY>-<n>, prints the number" "$(t status ACM-5 in-progress)" "5: In Progress"
 expect "key: the bare number still works" "$(t status 5 todo)" "5: Todo"
