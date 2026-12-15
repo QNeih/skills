@@ -92,10 +92,11 @@ error_line() { local l; l=$(grep -m1 -E '^(fatal|error): ' <<<"$1") || l=$(head 
 shell_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s\n' "$1"; fi; }
 
 layout() {
-  local common lookup
-  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || fail "$PWD is not in a git checkout"
-  dir=$(cd "$(dirname "$common")" && pwd -P)
-  top=$(cd "$(git rev-parse --show-toplevel)" && pwd -P)
+  local checkout lookup
+  checkout=$(bash "$here/checkout.sh")
+  grep -qx 'git: yes' <<<"$checkout" || fail "$PWD is not in a git checkout"
+  dir=$(sed -n 's/^dir: //p' <<<"$checkout")
+  top=$(sed -n 's/^top: //p' <<<"$checkout")
   lookup=$(bash "$here/origin.sh")
   origin=1; github=0
   case $(sed -n 's/^host: //p' <<<"$lookup") in ''|none) origin=0 ;; esac

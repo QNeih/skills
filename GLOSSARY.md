@@ -28,6 +28,10 @@ _Avoid_: project note, wiki settings, config
 The git remote named `origin` of a project's checkout, where its branches are pushed. Its URL names a host and, on that host, an owner and a repo. The project is on GitHub when the host is `github.com`: only then does it take a PR, and only then is a merged PR looked up. `origin.sh` is the one script that reads the URL.
 _Avoid_: remote, upstream
 
+**Main checkout**:
+A project's own clone of its code repo: the folder that holds the repository's common git directory. A ticket worktree and every other linked worktree belong to it, and its settings file is the project's one. A project folder without git is its own main checkout. `checkout.sh` is the one script that finds it from any folder in the project.
+_Avoid_: root checkout, base checkout, repo root
+
 **Run file**:
 `.claude/launch.json` in a project: the one list of what to start so the project shows its current state, each entry a command and, for a server, its port.
 _Avoid_: launch config, start script

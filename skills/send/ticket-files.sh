@@ -37,6 +37,7 @@ HELP
 case ${1:-} in -h|--help) print_help; exit 0 ;; esac
 set -u
 export LC_ALL=C
+here=$(cd "$(dirname "$0")" && pwd)
 shopt -s nullglob
 
 err() { echo "error: $1"; exit 1; }
@@ -66,12 +67,13 @@ read_header() {
 }
 
 layout() {
-  local common
-  if TOP=$(git rev-parse --show-toplevel 2>/dev/null) && common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
-    GIT=1; MAIN=$(cd "$(dirname "$common")" && pwd -P); TOP=$(cd "$TOP" && pwd -P)
-    BRANCH=$(git branch --show-current 2>/dev/null)
+  local checkout
+  checkout=$(bash "$here/checkout.sh")
+  MAIN=$(sed -n 's/^dir: //p' <<<"$checkout"); TOP=$(sed -n 's/^top: //p' <<<"$checkout")
+  if grep -qx 'git: yes' <<<"$checkout"; then
+    GIT=1; BRANCH=$(git branch --show-current 2>/dev/null)
   else
-    GIT=; TOP=$(pwd -P); MAIN=$TOP; BRANCH=
+    GIT=; BRANCH=
   fi
   ROOTS=("$TOP"); [ "$MAIN" = "$TOP" ] || ROOTS+=("$MAIN")
 }
