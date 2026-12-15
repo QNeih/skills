@@ -43,12 +43,9 @@ set -eu
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 main_dir() {
-  local common
-  if common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
-    (cd "$(dirname "$common")" && pwd -P)
-  else
-    (cd "$1" && pwd -P)
-  fi
+  local out
+  out=$(bash "$here/checkout.sh" "$1") || { echo "${0##*/}: ${out#error: }" >&2; return 1; }
+  sed -n 's/^dir: //p' <<<"$out"
 }
 
 get_line() {
