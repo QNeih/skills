@@ -1,6 +1,5 @@
 ---
-board: github
-project: 1
+board: issues
 key: SKL
 commands: bash tests/test-, bash tests/shared-copies.sh
 ---
