@@ -17,6 +17,7 @@ reads "worktree outside the checkout" "$FIX/wt-outside" "" yes "$c" "$FIX/wt-out
 reads "folder given as an argument" / "$c/src" yes "$c" "$c"
 reads "symlink to the checkout" / "$FIX/link/src" yes "$c" "$c"
 reads "folder without git" "$FIX/plain/sub" "" no "$FIX/plain/sub" "$FIX/plain/sub"
+reads "inside the .git folder" "$c/.git" "" no "$c/.git" "$c/.git"
 
 out=$(bash "$CHECKOUT" "$FIX/missing" 2>&1); rc=$?
 expect "missing folder: error line" "$out" "error: folder $FIX/missing not found"
