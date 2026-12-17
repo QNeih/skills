@@ -177,17 +177,26 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
 
     return (
-      <Box gap={2}>
+      <Box gap={1}>
         <Text bold>{held.ticket}</Text>
-        {held.steps.map((name, at) => {
+        {held.steps.flatMap((name, at) => {
           const isCurrent = at + 1 === held.index
-
-          return (
-            <Text bold={isCurrent} dimColor={!isCurrent}>
+          const isReached = at + 1 <= held.index
+          const step = (
+            <Text key={name} bold={isCurrent} dimColor={!isCurrent}>
               {stepMark(at + 1, held.index)}
               {isCurrent ? held.label : name}
             </Text>
           )
+
+          return at === 0
+            ? [step]
+            : [
+                <Text key={`line-${name}`} dimColor={!isReached}>
+                  ──
+                </Text>,
+                step,
+              ]
         })}
         {linksOf(held).map(link => (
           <Button
