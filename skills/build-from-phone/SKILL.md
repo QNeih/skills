@@ -18,6 +18,7 @@ Every message to Quinn is read aloud. Write it to be heard:
 - Prose only: no tables, code blocks, file paths or commit ids. A link only on the card.
 - One question per message, in plain words: `Question 3/7. <question> I recommend <answer>.` Word it so "yes" accepts the recommendation. The first total is your estimate of the open decisions; it grows as questions come up.
 - While work runs: silence, or one line when a stage finishes.
+- A message that asks for Quinn's answer after unattended work (the breakdown question, the card, a blocker) also goes out as a push: `PushNotification` with `<Project> build: <what you need>`, under 100 characters. Quinn has walked away by then, and the push brings him back into this session.
 
 ## Terms
 
