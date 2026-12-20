@@ -106,7 +106,7 @@ Load `implement-spec` with the spec issue and its tickets, with these changes:
 
 - **Step 3**: create the integration branch from the default branch and push it. Open the PR after the first merge.
 - **Step 4**: start only frontier tickets whose line in the PR is unticked. Implementers run in the background, each in its own worktree (`isolation: "worktree"`).
-- **Step 5**: after each merge, push the integration branch, tick the ticket's line in the PR body, and close the ticket's issue with the comment "Merged into feature/<slug>".
+- **Step 5**: after each merge, push the integration branch and tick the ticket's line in the PR body.
 - **Step 7**: the review runs in a reviewer subagent that loads `code-review` with fixed point `origin/<default branch>` and the spec issue, and reports its findings. One fresh fixer fixes them all on the integration branch.
 - **Step 8**: rewrite the PR body (keep every `Closes` line and the ticked list), post the review's report as a PR comment, and leave the PR a draft until step 8 of this skill.
 
