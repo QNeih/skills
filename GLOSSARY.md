@@ -1,6 +1,6 @@
 # Skills
 
-Quinn's personal Claude Code skills: the ticket flow (`/ticket`, `/work`, `/send`), the dashboard, and the helpers around them.
+Quinn's personal Claude Code skills: the ticket flow (`/ticket`, `/work`, `/send`) and the helpers around them.
 
 ## Language
 

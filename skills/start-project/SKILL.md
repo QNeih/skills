@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Start project
 
-`/start-project` starts every entry of the project's run file (`.claude/launch.json`) and opens `http://localhost:<port>` of the first entry with a port in the default browser. A project without a run file gets entries suggested from its compose file or package scripts, written once Quinn confirms. A project with nothing to run starts nothing. The dashboard's "e" key runs this skill in a session in the main checkout; the dashboard stops that session's dev servers when it archives the session.
+`/start-project` starts every entry of the project's run file (`.claude/launch.json`) and opens `http://localhost:<port>` of the first entry with a port in the default browser. A project without a run file gets entries suggested from its compose file or package scripts, written once Quinn confirms. A project with nothing to run starts nothing.
 
 ## 1. Folder
 

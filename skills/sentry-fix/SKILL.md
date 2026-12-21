@@ -19,7 +19,7 @@ Works in any repo whose Sentry DSNs are committed, from any folder. Everything i
 ## 1. Find the project
 
 - Run the lookup in the current folder.
-- `project: none`, or the caller named another project (the dashboard starts `/sentry-fix <project>`) → run the lookup with `--name <project name>`.
+- `project: none`, or the caller named another project (`/sentry-fix <project>`) → run the lookup with `--name <project name>`.
 - Still no `dir` → ask Quinn for the project folder once.
 
 **Done when:** `<local>` is a git checkout.

@@ -90,7 +90,7 @@ Unless it stopped, then the board file's **Claim**, where it has one. No assigne
 
 ## 4. Branch (git only)
 
-Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktrees/<id>`, the folder the dashboard's `claude --bg -w <id>` also uses, so tickets can run in parallel. The main checkout's branch is never changed.
+Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktrees/<id>`, the folder `claude --bg -w <id>` also uses, so tickets can run in parallel. The main checkout's branch is never changed.
 
 1. Branch name from the board file's **Branch**. `<base>` follows one rule on every board: a `hotfix/` branch → `main` or `master`, whichever exists; any other branch → `develop` when it exists, else `main` or `master`. "Exists" means locally or on `origin`.
 2. From the folder this session works in, as one plain command:
@@ -99,7 +99,7 @@ Each ticket works in its own **ticket worktree** `<wt>` = `<dir>/.claude/worktre
    bash ${CLAUDE_SKILL_DIR}/worktree.sh ensure --id <id> --branch <branch> --base <base>
    ```
 
-   It fetches `origin`, adds `<wt>` when this session is in the main checkout, cuts `<branch>` from `origin/<base>` (else the local `<base>`) or checks out the existing one, deletes the `worktree-<id>` branch a dashboard-made worktree started on, and pushes the branch. Its lines:
+   It fetches `origin`, adds `<wt>` when this session is in the main checkout, cuts `<branch>` from `origin/<base>` (else the local `<base>`) or checks out the existing one, deletes the `worktree-<id>` branch a worktree made by `claude --bg -w <id>` started on, and pushes the branch. Its lines:
    - `worktree: <path>`, the last line → the folder the ticket's work happens in.
      - The folder this session started in (`<wt>`, or a linked worktree of its own) → stay. This session runs every git command and all route work right there, as one plain command per call for any line that contains `git`, even in a path or an argument: no `git -C <dir>` to the main checkout, no `&&`, `;` or pipe.
      - Else this session started in the main checkout, so it may chain → `cd <path>`. From here on the ticket's code work happens in `<wt>`: commands as `cd <wt> && …` or `git -C <wt> …`, file edits by absolute path under `<wt>`. `<dir>` stays the main checkout; the **ticket files** go in `<wt>` too (step 5). No EnterWorktree: it would make the main checkout read-only for this session.

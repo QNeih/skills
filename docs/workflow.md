@@ -7,14 +7,9 @@ Grey: Matt Pocock's skills. Everything else runs on its own.
 
 ```mermaid
 flowchart TD
-    dashboard(["/dashboard"]):::cmd --> dash["Per project: tickets in progress, next ticket,<br/>conflicting PRs, Sentry issues, Dependabot PRs, sessions"]
-    dash --> key{"Dashboard key?"}:::gate
-    key -- "s" --> sentryfix["sentry-fix<br/>lists the top errors"] --> pickerrors{"Which errors?"}:::gate
+    sentryfix(["/sentry-fix"]):::cmd --> toperrors["Lists the top errors"] --> pickerrors{"Which errors?"}:::gate
     pickerrors --> sentryfixes["One worktree and subagent per error"] --> draftpr["Draft PRs"]
-    key -- "d" --> depreview["dependabot-review<br/>checks every open PR in parallel"] --> verdict["Verdict per PR:<br/>build, behaviour"]
-    key -- "e" --> startproject
-    key -- "→ on a ticket:<br/>background session" --> ticket
-    key -- "→ on an imported ticket:<br/>background session" --> send
+    depreview(["/dependabot-review"]):::cmd --> checkprs["Checks every open PR in parallel"] --> verdict["Verdict per PR:<br/>build, behaviour"]
 
     startproject(["/start-project"]):::cmd --> runfile{"Run file?"}
     runfile -- "none: drafted from the<br/>compose file or package scripts" --> confirmrun{"Run file OK?"}:::gate --> startall
