@@ -6,6 +6,8 @@ The board is a `board:` link or text that names neither GitHub nor Jira, e.g. an
 
 Find the MCP tools for that tool (e.g. Microsoft's Azure DevOps MCP server for Azure Boards). None, or they answer unauthenticated → stop: "No connector for <tool> reachable. Add its MCP server (e.g. <the server you know for it>) or run `/mcp`, then rerun the skill."
 
+For Azure Boards the `az` CLI with its `azure-devops` extension, signed in, is a connector too.
+
 Every section below goes through that connector. A step the connector can't do → report it as could not fix, naming the step, and go on.
 
 ## Ids
@@ -22,7 +24,12 @@ Digits only on a key tracker → `<KEY>-<digits>`, `<KEY>` from the board link o
 
 ## Move
 
-Moves the item to the state `<state>`, with the step's comment: already in `<state>` (any case) → done. Else move it to the tool's state of that name (any case), then add the comment. The tool has no such state → report its states as could not fix, and change nothing.
+Moves the item to `<state>`, with the step's comment. `<state>` names a state of the tool or a column of the board, any case. The first that fits:
+
+- The item is already in that state or column → done.
+- The tool has a state of that name → move the item to it, then add the comment.
+- The board has a column of that name → move the item to the state the column maps to, set its column, then add the comment. On Azure Boards the board is the one the `board:` link names, and the column is the item's `WEF_<id>_Kanban.Column` field.
+- Neither → report the tool's states and the board's columns as could not fix, and change nothing.
 
 ## File
 
