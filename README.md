@@ -2,26 +2,21 @@
 
 Claude Code skills around a ticket's way from the board to a reviewed pull request: file it, work on it, ship it, and keep the project running.
 
-Two things take a ticket to its pull request:
+I type `/work KEY`, or `/work` and choose from the open tickets: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, implement, build a multi-session ticket from a spec, or map a foggy one) and works it. `/send` then commits, tests, rebases and opens the pull request.
 
-- **The Factory**, part of my local dashboard app (a private repo), for a project on GitHub, whether its board is a GitHub Project or the repo's issues alone. I start a ticket on the Factory's board. Code does the git work, the checks and the pull request; model runs with prompts of their own triage, implement and review. The Factory calls no skill of this repo, but it keeps their conventions: the settings file, the ticket worktree and the ticket files.
-- **The skills' flow**, for a project on Jira or Azure DevOps, and for any session without the dashboard. I type `/work KEY`, or `/work` and choose from the open tickets: the agent claims the ticket, cuts a branch, picks a route (diagnose a bug, settle open questions, implement, build a multi-session ticket from a spec, or map a foggy one) and works it. `/send` then commits, tests, rebases and opens the pull request.
-
-Both stop only where a person has to decide, and I merge the pull request. Two cases merge for me: `/send` in a repo whose `CLAUDE.md` says so, and `/build-from-phone` once I answer its card with "go".
+The flow stops only where a person has to decide, and I merge the pull request. Two cases merge for me: `/send` in a repo whose `CLAUDE.md` says so, and `/build-from-phone` once I answer its card with "go".
 
 - **Boards:** GitHub Projects, a repo's issues alone, Jira and Azure DevOps, through their CLIs and MCP servers.
 - **Built from:** Markdown skills for Claude Code, scripts without comments (Bash, two in Python) and with their own tests (`bash tests/run.sh`), one mod for the Claude app (`mods/`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
 
 ## Workflow
 
-Blue: a command I type. Yellow: the flow stops for my decision. Green: the Factory, in the dashboard. Everything else runs on its own.
+Blue: a command I type. Yellow: the flow stops for my decision. Everything else runs on its own.
 The full flow of the skills, with every step and the setup skills, is in [docs/workflow.md](docs/workflow.md).
 
 ```mermaid
 flowchart TD
-    ticket["Ticket on the board"] --> where{"Which board?"}
-    where -- "GitHub Project,<br/>repo's issues" --> factory["Factory: start, triage,<br/>implement, check,<br/>review, ship"]:::factory
-    where -- "Jira, Azure DevOps,<br/>or without the dashboard" --> work
+    ticket["Ticket on the board"] --> work
     bare(["/work"]):::cmd --> which{"Which of the<br/>open tickets?"}:::gate --> work
     work(["/work KEY"]):::cmd --> claim["Claim the ticket,<br/>cut a branch"] --> route{"Route by<br/>ticket shape"}
     route -- "only the reporter<br/>can answer" --> info{"Questions for<br/>the reporter"}:::gate
@@ -34,12 +29,10 @@ flowchart TD
     implement --> review
     build --> review["Code review:<br/>standards + spec"] --> send(["/send"]):::cmd
     send --> ship["Commit, rebase, lint,<br/>test, push"] --> pr["Pull request"]
-    factory --> pr
     pr --> merge{"I merge"}:::gate
 
     classDef cmd fill:#2563eb,stroke:#1e40af,color:#fff
     classDef gate fill:#facc15,stroke:#a16207,color:#000
-    classDef factory fill:#0f766e,stroke:#115e59,color:#fff
 ```
 
 ## Skills
@@ -51,7 +44,7 @@ flowchart TD
 | | `build` | Runs a multi-session feature in one session: spec, tickets, test-first build in subagents, code review. |
 | | `build-from-phone` | Builds a feature from the phone in a cloud session: voice interview to a spec, the missing tickets as GitHub issues, a build in subagents, a fresh review, then one PR and a short card I answer with go or no. |
 | | `send` | Ships the branch: commit by concern, fix leftovers, rebase, lint, test, push, open the PR, move the ticket on a board that has states, write the ticket's decisions into my notes, clean up. |
-| **Daily** | `dashboard` | Opens my full-screen local dashboard: the Factory's board with each project's tickets and runs, and my sessions. |
+| **Daily** | `dashboard` | Opens my full-screen local dashboard: each project's tickets and my sessions. |
 | | `start-project` | Starts the project's dev servers and containers and opens the app in the browser. |
 | **Maintenance** | `sentry-fix` | Fixes Sentry errors, one worktree each, and opens draft PRs. |
 | | `dependabot-review` | Checks every open Dependabot PR in parallel: does it break the build or change behaviour. |
@@ -74,7 +67,7 @@ Both read the session's status file, which `ticket-status.sh` writes ([ADR 0009]
     npx skills add QNeih/skills
     npx skills update -g -y                                       # later: his newest versions
 
-The skills' flow is built on Matt Pocock's skills; the Factory needs none of them.
+The flow is built on Matt Pocock's skills.
 
 - **Handed off to:** `/work`, `/build` and `/build-from-phone` hand off to his `to-spec`, `to-tickets`, `implement-spec`, `implement`, `wayfinder`, `grill-with-docs`, `diagnosing-bugs`, `grilling` and `code-review`. Those call his `tdd`, `research` and `prototype` in turn, and `/build-from-phone` reads the GitHub issue steps in his `setup-matt-pocock-skills`.
 - **Read from `~/.agents/skills/`:** he marks `to-spec`, `to-tickets`, `implement-spec`, `implement`, `grill-with-docs` and `wayfinder` as not startable by a model, so my skills read each from `~/.agents/skills/<name>/SKILL.md`. The CLI fills that folder only when an agent that reads it, such as Codex, is named beside Claude Code: that is what `-a codex` is for.

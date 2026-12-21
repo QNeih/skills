@@ -4,7 +4,7 @@ Rules for changing this repo. Terms: `GLOSSARY.md`.
 
 ## Git
 
-- Ticket work goes through a PR, opened by the Factory (or by `/work` → `/send`). Quinn merges it; nothing merges a PR on its own.
+- Ticket work goes through a PR, opened by `/work` → `/send`. Quinn merges it; nothing merges a PR on its own.
 - Any other skill change: commit straight to `main` and push.
 
 ## Skill text
