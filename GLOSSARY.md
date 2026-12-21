@@ -5,7 +5,7 @@ Quinn's personal Claude Code skills: the ticket flow (`/ticket`, `/work`, `/send
 ## Language
 
 **Board**:
-A project's ticket list: a GitHub Project linked to the project's code repo, where a ticket is an issue in that repo. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A project with `board: issues` has no board on purpose: its tickets are its code repo's issues, with no Project and no board states. A project without a settings file has no board yet.
+A project's ticket list: the issues of the project's code repo (`board: issues`), with no GitHub Project and no board states; a ticket is taken when its ticket branch exists. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A `board: github` setting, a GitHub Project linked to the repo, is still read for a Project that exists. A project without a settings file has no board yet.
 _Avoid_: vault board, Kanban file, wiki board
 
 **Board file**:
@@ -17,7 +17,7 @@ A named point in a ticket's life that a skill moves it to: **progress** when wor
 _Avoid_: status, column, transition
 
 **Key**:
-The short capital-letter name of a board, in its Project's title (`skills (SKL)`) and in front of every ticket id (`SKL-12` is issue 12). A board without one uses the bare issue number.
+The short capital-letter name of a board, in the `key` setting and in front of every ticket id (`SKL-12` is issue 12). A board without one uses the bare issue number.
 _Avoid_: prefix, project code
 
 **Settings file**:
@@ -45,7 +45,7 @@ Something still wrong or unfinished on a ticket's branch before its PR opens. Th
 _Avoid_: loose end, open point
 
 **Follow-up**:
-A leftover that `/send` leaves unfixed: one that breaks nothing and lies outside the ticket's change, or one whose fix failed. It becomes its own ticket when the settings file's `followups` says `file`, the usual on a GitHub Project board; else Quinn is asked.
+A leftover that `/send` leaves unfixed: one that breaks nothing and lies outside the ticket's change, or one whose fix failed. It becomes its own ticket when the settings file's `followups` says `file`, the usual on an issues board; else Quinn is asked.
 _Avoid_: observation ticket, open point
 
 **Ticket worktree**:

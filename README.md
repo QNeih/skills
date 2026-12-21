@@ -6,7 +6,7 @@ I type `/work KEY`, or `/work` and choose from the open tickets: the agent claim
 
 The flow stops only where a person has to decide, and I merge the pull request. Two cases merge for me: `/send` in a repo whose `CLAUDE.md` says so, and `/build-from-phone` once I answer its card with "go".
 
-- **Boards:** GitHub Projects, a repo's issues alone, Jira and Azure DevOps, through their CLIs and MCP servers.
+- **Boards:** a GitHub repo's issues alone, Jira and Azure DevOps, through their CLIs and MCP servers.
 - **Built from:** Markdown skills for Claude Code, scripts without comments (Bash, two in Python) and with their own tests (`bash tests/run.sh`), one mod for the Claude app (`mods/`), decision records (`docs/adr/`), and a glossary (`GLOSSARY.md`) that keeps the agent's terms consistent.
 
 ## Workflow
@@ -76,7 +76,7 @@ The flow is built on Matt Pocock's skills.
       npx skills add 'mattpocock/skills#153fc1b93de6584562765cdce299324e1ff9e661' -g -a claude-code -s resolving-merge-conflicts
 
 These skills are written for my setup and meant to be read and adapted. They expect:
-a board per project, named in the repo's `.claude/project.md`: a GitHub Project linked to its code repo, the repo's issues alone, or Jira,
+a board per project, named in the repo's `.claude/project.md`: the code repo's issues alone (a ticket counts as taken when its ticket branch exists, [ADR 0010](docs/adr/0010-a-github-repos-tickets-are-plain-issues.md)), or Jira,
 an Obsidian vault (the brain, for `/wiki`),
 `gh`, the Jira MCP server and `acli` where a project uses Jira,
 and the `sentry` CLI where it uses Sentry.
