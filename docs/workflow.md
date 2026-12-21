@@ -35,7 +35,7 @@ flowchart TD
     workbare(["/work"]):::cmd --> which{"Which of the<br/>open tickets?"}:::gate
     which -- "Claude app: a session of its own" --> ticket
     which -- "elsewhere: this session" --> ticket
-    ticket(["/work KEY"]):::cmd --> prune["Remove finished worktrees<br/>and their branches"] --> claim["Claim on the board: move to its progress state<br/>(settings file; asks once when unknown)<br/>GitHub Project, Jira or other tracker;<br/>the repo's issues alone: no move"]
+    ticket(["/work KEY"]):::cmd --> prune["Remove finished worktrees<br/>and their branches"] --> claim["Claim on the board: move to its progress state<br/>(settings file; asks once when unknown)<br/>GitHub Project, Jira or other tracker;<br/>the repo's issues alone: no move,<br/>the ticket counts as taken once its branch exists"]
     claim --> branch["Cut branch from base<br/>in the ticket worktree"]
     branch --> import[".scratch/KEY-slug/ticket.md<br/>.handoffs/HANDOFF-KEY.md"]
     import --> route{"Route by<br/>ticket shape"}
@@ -65,7 +65,7 @@ flowchart TD
 
     send(["/send"]):::cmd --> decisions["Check Decisions in ticket.md:<br/>fill when empty, repair lines"] --> commit["Commit by concern"] --> leftovers["Fix leftovers"] --> rebase["Rebase onto the base"] --> lint["npm run lint-fix"] --> test["test.sh or tests/run.sh"] --> push["Push"]
     rebase -- "conflict" --> conflicts["resolving-merge-conflicts"]:::pocock --> lint
-    push --> pr["Open or reuse PR;<br/>unfixed leftovers → follow-up tickets<br/>(settings: file, the usual on GitHub),<br/>else ask me;<br/>merge it where CLAUDE.md says so"] --> board["Move card to its review state<br/>(settings file; asks once when unknown;<br/>GitHub → Done on merge)"]
+    push --> pr["Open or reuse PR;<br/>unfixed leftovers → follow-up tickets<br/>(settings: file, the usual on GitHub issues),<br/>else ask me;<br/>merge it where CLAUDE.md says so"] --> board["Move card to its review state<br/>(settings file; asks once when unknown;<br/>GitHub → Done on merge)"]
     decisions -- "a choice whose reason<br/>the session doesn't give" --> askwhy{"Why? Rejected?"}:::gate --> commit
     decisions -- "nothing on the branch:<br/>close with a reason" --> board
     board --> decision["Decision note into the brain:<br/>raw/Name"]

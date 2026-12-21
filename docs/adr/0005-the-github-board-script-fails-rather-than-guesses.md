@@ -1,5 +1,7 @@
 # The GitHub board script fails rather than guesses
 
+This applies to a board with a GitHub Project (`board: github`); a project of plain issues ([ADR 0010](0010-a-github-repos-tickets-are-plain-issues.md)) makes no Project call.
+
 A skill acts on what `tickets.sh` prints: an empty list means "no tickets", a missing item means "not on the Project". Where `gh` gives an answer that could mean two things, the script fails with the cause instead of printing the harmless-looking one.
 
 - The Project's items are read in one call of 200. A ticket missing from a full list may only be cut off, so `show` and `status` fail there instead of answering "not on the Project".
