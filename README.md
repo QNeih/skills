@@ -25,8 +25,8 @@ flowchart TD
     route -- "open questions" --> grill{"Grill me"}:::gate --> implement
     route -- "multi-session" --> spec{"Spec and tickets OK?"}:::gate --> build["Build test-first,<br/>one subagent per ticket"]
     route -- "too big or foggy" --> map{"Map it with me"}:::gate --> spec
-    diagnose --> review
-    implement --> review
+    diagnose --> proof
+    implement --> proof["Proof: screenshots,<br/>or change + proof line"] --> review
     build --> review["Code review:<br/>standards + spec"] --> send(["/send"]):::cmd
     send --> ship["Commit, rebase, lint,<br/>test, push"] --> pr["Pull request"]
     pr --> merge{"I merge"}:::gate
@@ -40,7 +40,7 @@ flowchart TD
 | | Skill | What it does |
 | --- | --- | --- |
 | **Ticket flow** | `ticket` | Adds a ticket to the board in the style of the tickets already there, after asking what the text leaves open. |
-| | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. Without a ticket it asks which of the open ones to start; in the Claude app the chosen ticket gets a session of its own. |
+| | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. Without a ticket it asks which of the open ones to start; in the Claude app the chosen ticket gets a session of its own. Before the code review it shows me proof: each changed screen as a screenshot with one sentence, or two lines for a change without UI. |
 | | `build` | Runs a multi-session feature in one session: spec, tickets, test-first build in subagents, code review. |
 | | `build-from-phone` | Builds a feature from the phone in a cloud session: voice interview to a spec, the missing tickets as GitHub issues, a build in subagents, a fresh review, then one PR and a short card I answer with go or no. |
 | | `send` | Ships the branch: commit by concern, fix leftovers, rebase, lint, test, push, open the PR, move the ticket on a board that has states, write the ticket's decisions into my notes, clean up. |
@@ -70,7 +70,7 @@ The flow is built on Matt Pocock's skills.
 
 - **Handed off to:** `/work`, `/build` and `/build-from-phone` hand off to his `to-spec`, `to-tickets`, `implement-spec`, `implement`, `wayfinder`, `grill-with-docs`, `diagnosing-bugs`, `grilling` and `code-review`. Those call his `tdd`, `research` and `prototype` in turn, and `/build-from-phone` reads the GitHub issue steps in his `setup-matt-pocock-skills`.
 - **Read from `~/.agents/skills/`:** he marks `to-spec`, `to-tickets`, `implement-spec`, `implement`, `grill-with-docs` and `wayfinder` as not startable by a model, so my skills read each from `~/.agents/skills/<name>/SKILL.md`. The CLI fills that folder only when an agent that reads it, such as Codex, is named beside Claude Code: that is what `-a codex` is for.
-- **After an update:** `/build` and `/build-from-phone` name steps of `implement-spec` by number, so read what an update changed there.
+- **After an update:** `/build` and `/build-from-phone` name steps of `implement-spec` by number, so read what an update changed there. His skills update on their own, so none of his files carries a change of mine: what I add to a step of his lives in my skill that hands off to it, as the proof before the review lives in `work/PROOF.md`.
 - **`resolving-merge-conflicts`:** `/send` resolves a rebase conflict with this skill, which he removed on 2026-09-24. Install it from the last commit that had it:
 
       npx skills add 'mattpocock/skills#153fc1b93de6584562765cdce299324e1ff9e661' -g -a claude-code -s resolving-merge-conflicts

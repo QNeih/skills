@@ -116,9 +116,10 @@ Load `implement-spec` with the spec issue and its tickets, with these changes:
 
 1. **Tests**: run the repo's test command (from `CLAUDE.md`, the `package.json` scripts or the CI workflow) on the integration branch.
 2. **CI**: when `.github/workflows/` exists, mark the PR ready (`gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`), subscribe to it with `subscribe_pr_activity`, and end the turn until the check results arrive. A red check goes to a fresh fixer, then back to this step.
-3. **Screenshots**: start the app from the checkout's `.claude/launch.json`, else its dev script. Take one Playwright screenshot per screen the PR changes, at a phone viewport and `deviceScaleFactor: 2`, and send them with `SendUserFile`.
+3. **Screenshots**: start the app from the checkout's `.claude/launch.json`, else its dev script. Take one Playwright screenshot per screen the PR changes, at a phone viewport and `deviceScaleFactor: 2`, and send them in order, one `SendUserFile` call per screenshot. Its `caption` is one sentence on what the screenshot shows of the change: "The new account view shows the balance above the list."
+4. **Proof lines**: for each ticket that changed no screen, the one check you ran yourself that shows its behaviour, with its result: the command and its output line, or the request and its answer.
 
-**Done when:** you have a test line ("42 passed"), a CI line ("CI green" or "no CI"), and a screenshot of each changed screen or the line "no screen changed".
+**Done when:** you have a test line ("42 passed"), a CI line ("CI green" or "no CI"), a screenshot with its sentence for each changed screen, and a proof line for each ticket that changed no screen.
 
 ## 7. Card
 
@@ -130,8 +131,9 @@ PR #<n>: <title>
 
 What's in it:
 - #<ticket>: <what it does, one line>
+  Proof: <"screenshot <k> above", or the ticket's proof line>
 
-Proof: <test line>, <CI line>. <k> screenshots above.
+Tests: <test line>, <CI line>.
 Could not fix: <one line each with its cause, or "nothing">
 
 Merge? Say go, or no and why.

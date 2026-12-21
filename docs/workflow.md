@@ -58,8 +58,10 @@ flowchart TD
         implspec --> review["code-review<br/>standards + spec"]:::pocock
     end
 
-    diagnose --> fixreview["code-review<br/>standards + spec"]:::pocock
-    implement --> fixreview
+    diagnose --> proof["Proof: a screenshot per screen and width<br/>with one sentence each,<br/>or two lines: change, proof"]
+    implement --> proof
+    proof -- "looks wrong" --> implement
+    proof --> fixreview["code-review<br/>standards + spec"]:::pocock
     fixreview --> send
     review --> send
 
@@ -74,7 +76,7 @@ flowchart TD
 
     phone(["/build-from-phone<br/>cloud session, by voice"]):::cmd --> phonepick["Project from the brain;<br/>its pages and open issues"] --> phonegrill{"Interview,<br/>one question at a time"}:::gate
     phonegrill --> phonespec["to-spec: spec issue"]:::pocock --> phonetickets["to-tickets: missing tickets<br/>as sub-issues"]:::pocock --> phonebreak{"Breakdown OK?"}:::gate
-    phonebreak --> phonebuild["implement-spec: subagents,<br/>one draft PR"]:::pocock --> phonereview["code-review<br/>in a fresh agent"]:::pocock --> phoneproof["Tests, CI,<br/>screenshots"] --> phonecard{"Card: go or no?"}:::gate
+    phonebreak --> phonebuild["implement-spec: subagents,<br/>one draft PR"]:::pocock --> phonereview["code-review<br/>in a fresh agent"]:::pocock --> phoneproof["Tests, CI, a screenshot with<br/>one sentence per screen,<br/>a proof line per other ticket"] --> phonecard{"Card: go or no?"}:::gate
     phonecard -- "go" --> phonemerge["Squash-merge, close issues,<br/>brain note: raw/Name"]
     phonecard -- "no + reason" --> phonebuild
 

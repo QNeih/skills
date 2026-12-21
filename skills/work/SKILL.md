@@ -169,8 +169,8 @@ Route: /<skill> — <one-line reason>
 Then start the route in this session, with the `ticket.md` path as its input. **Status**: `build` as the route starts, `review` right before `code-review` runs. With git, all of the route's code work happens in the worktree from step 4, by path as step 4 says:
 
 - `/implement` → right away, hand the coding to one sub-agent: Agent tool, with model and effort from the `## Model routing` section of the shared rules, task type "routine edits". The call fails → that section's rules say which model to rerun it on.
-  - Its brief, every path absolute: read `~/.agents/skills/implement/SKILL.md` and do its implementing, testing and commit, since the review runs in this session afterwards; input the `ticket.md` path; work in the worktree from step 4, running git in it (from a session started inside it, plain `git`; otherwise `git -C <wt>`), one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout; commit messages describe the change only: no `Co-Authored-By` trailer, no "Generated with" footer, no tool, IDE or assistant names; report what changed, the test results and what it could not fix, and why.
-  - When it reports, send the review's findings worth fixing to that sub-agent with SendMessage.
+  - Its brief, every path absolute: read `~/.agents/skills/implement/SKILL.md` and do its implementing, testing and commit, since the review runs in this session afterwards; input the `ticket.md` path; work in the worktree from step 4, running git in it (from a session started inside it, plain `git`; otherwise `git -C <wt>`), one plain command per call for any line that contains `git`, even in a path or an argument (no `&&`, `;` or pipe), and no `git -C <dir>` to the main checkout; commit messages describe the change only: no `Co-Authored-By` trailer, no "Generated with" footer, no tool, IDE or assistant names; report what changed, the test results and what it could not fix, and why; and this sentence as written: "Do not claim a visual check; the parent does it."
+  - When it reports, the **proof** below runs, then the review; send the findings of both that are worth fixing to that sub-agent with SendMessage.
 - `/diagnosing-bugs`, `/grill-with-docs`, `/wayfinder` → read `~/.agents/skills/<name>/SKILL.md` and follow it, opening with a question to Quinn.
 - `/wayfinder` adds, while this session orchestrates its map:
   - When the current ticket's file shows `status: closed`, start the next frontier ticket in a new session without asking (with git: `claude --bg -w <its id>` from `<dir>`, so it works in that ticket's own worktree), and post one line naming it and why so Quinn can stop it. A report that only says "waiting on user" is not a close.
@@ -178,7 +178,11 @@ Then start the route in this session, with the `ticket.md` path as its input. **
   - Archive the closed ticket's session right away: an idle unarchived session shows as waiting on Quinn.
   - Still ask before writing tickets for "Not yet specified" items and before starting `/to-spec`.
   - Each brief tells the child to read `~/.claude/skills/wayfinder/SKILL.md` by path; it may not be in the child's skill list.
-- `/implement` and `/diagnosing-bugs` end, once the code is committed, with the Skill tool `code-review` in this session: fixed point `origin/<base>`, spec the `ticket.md` path. No code reaches `/send` unreviewed.
+- `/implement` and `/diagnosing-bugs` end, once the code is committed, with two steps in this session:
+  1. The **proof**: follow `${CLAUDE_SKILL_DIR}/PROOF.md`. Quinn gets each changed screen as a screenshot with one sentence, or for a change without UI two lines: the change, and the proof that it works.
+  2. The Skill tool `code-review`: fixed point `origin/<base>`, spec the `ticket.md` path. No code reaches `/send` unreviewed.
+
+  The session's last message follows `PROOF.md` › Report.
 - `/grill-with-docs` ends, once Quinn confirms the shared understanding and the ticket needs code, by writing the decisions into `ticket.md`'s `## Decisions` section (one line each, in the format the section's placeholder in `${CLAUDE_SKILL_DIR}/TICKET-TEMPLATE.md` names; `/send` copies them into the brain and refuses a line without both labels), setting `Status: ready-for-agent` and `Next: /implement`, then starting `/implement` as above: the sub-agent knows only `ticket.md`, so every decision is in it first.
 - `/build` → the Skill tool `build`.
 - `needs-info` → print the questions for the reporter and stop.
