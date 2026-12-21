@@ -61,7 +61,7 @@ flowchart TD
     diagnose --> proof["Proof: a screenshot per screen and width<br/>with one sentence each,<br/>or two lines: change, proof"]
     implement --> proof
     proof -- "looks wrong" --> implement
-    proof --> fixreview["code-review<br/>standards + spec"]:::pocock
+    proof --> fixreview["code-review<br/>standards + spec;<br/>spec also reads the screenshots"]:::pocock
     fixreview --> send
     review --> send
 
