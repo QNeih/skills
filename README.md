@@ -40,9 +40,9 @@ flowchart TD
 | | Skill | What it does |
 | --- | --- | --- |
 | **Ticket flow** | `ticket` | Adds a ticket to the board in the style of the tickets already there, after asking what the text leaves open. |
-| | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. Without a ticket it asks which of the open ones to start; in the Claude app the chosen ticket gets a session of its own. Before the code review it shows me proof: each changed screen as a screenshot with one sentence, or two lines for a change without UI. |
-| | `build` | Runs a multi-session feature in one session: spec, tickets, test-first build in subagents, code review. |
-| | `build-from-phone` | Builds a feature from the phone in a cloud session: voice interview to a spec, the missing tickets as GitHub issues, a build in subagents, a fresh review, then one PR and a short card I answer with go or no. |
+| | `work` | Claims a ticket, cuts its branch in its own worktree, and starts the route that works on it. Without a ticket it asks which of the open ones to start; in the Claude app the chosen ticket gets a session of its own. Before the code review it shows me proof: each changed screen as a screenshot with one sentence, or two lines for a change without UI; the spec reviewer reads the screenshots. |
+| | `build` | Runs a multi-session feature in one session: spec, tickets, test-first build in subagents, the same proof as `work`, code review. |
+| | `build-from-phone` | Builds a feature from the phone in a cloud session: voice interview to a spec, the missing tickets as GitHub issues, a build in subagents, a fresh review that reads a screenshot of each changed screen, then one PR and a short card I answer with go or no. |
 | | `send` | Ships the branch: commit by concern, fix leftovers, rebase, lint, test, push, open the PR, move the ticket on a board that has states, write the ticket's decisions into my notes, clean up. |
 | | `start-project` | Starts the project's dev servers and containers and opens the app in the browser. |
 | **Maintenance** | `sentry-fix` | Fixes Sentry errors, one worktree each, and opens draft PRs. |

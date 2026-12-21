@@ -107,7 +107,8 @@ Load `implement-spec` with the spec issue and its tickets, with these changes:
 - **Step 3**: create the integration branch from the default branch and push it. Open the PR after the first merge.
 - **Step 4**: start only frontier tickets whose line in the PR is unticked. Implementers run in the background, each in its own worktree (`isolation: "worktree"`).
 - **Step 5**: after each merge, push the integration branch and tick the ticket's line in the PR body.
-- **Step 7**: the review runs in a reviewer subagent that loads `code-review` with fixed point `origin/<default branch>` and the spec issue, and reports its findings. One fresh fixer fixes them all on the integration branch.
+- **Step 7**, first the screenshots: start the app from the checkout's `.claude/launch.json`, else its dev script. Take one Playwright screenshot per screen the PR changes, at a phone viewport and `deviceScaleFactor: 2`, and save each as `<screen>.png` in one folder outside the checkout. The app does not start → the review runs without them, and step 6 names the cause.
+- **Step 7**, then the review: it runs in a reviewer subagent that loads `code-review` with fixed point `origin/<default branch>` and the spec issue, and reports its findings. Its brief names each screenshot by absolute path and adds: "Give the Spec sub-agent these paths and this brief: 'Read every screenshot and compare it with the spec and its attached prototype. Report what a screen shows that the spec did not ask for, lacks, or gets wrong, naming the file.'" One fresh fixer fixes all findings on the integration branch.
 - **Step 8**: rewrite the PR body (keep every `Closes` line and the ticked list), post the review's report as a PR comment, and leave the PR a draft until step 8 of this skill.
 
 **Done when:** every ticket line is ticked, the review findings are fixed and pushed, and no subagent worktree remains.
@@ -116,7 +117,7 @@ Load `implement-spec` with the spec issue and its tickets, with these changes:
 
 1. **Tests**: run the repo's test command (from `CLAUDE.md`, the `package.json` scripts or the CI workflow) on the integration branch.
 2. **CI**: when `.github/workflows/` exists, mark the PR ready (`gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`), subscribe to it with `subscribe_pr_activity`, and end the turn until the check results arrive. A red check goes to a fresh fixer, then back to this step.
-3. **Screenshots**: start the app from the checkout's `.claude/launch.json`, else its dev script. Take one Playwright screenshot per screen the PR changes, at a phone viewport and `deviceScaleFactor: 2`, and send them in order, one `SendUserFile` call per screenshot. Its `caption` is one sentence on what the screenshot shows of the change: "The new account view shows the balance above the list."
+3. **Screenshots**: retake, the way step 5 took it, each screen a fixer changed since and each screen step 5 could not take. Then send every screenshot in order, one `SendUserFile` call per screenshot. Its `caption` is one sentence on what the screenshot shows of the change: "The new account view shows the balance above the list."
 4. **Proof lines**: for each ticket that changed no screen, the one check you ran yourself that shows its behaviour, with its result: the command and its output line, or the request and its answer.
 
 **Done when:** you have a test line ("42 passed"), a CI line ("CI green" or "no CI"), a screenshot with its sentence for each changed screen, and a proof line for each ticket that changed no screen.
