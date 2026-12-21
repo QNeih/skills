@@ -26,8 +26,8 @@ flowchart TD
     route -- "multi-session" --> spec{"Spec and tickets OK?"}:::gate --> build["Build test-first,<br/>one subagent per ticket"]
     route -- "too big or foggy" --> map{"Map it with me"}:::gate --> spec
     diagnose --> proof
-    implement --> proof["Proof: screenshots,<br/>or change + proof line"] --> review
-    build --> review["Code review:<br/>standards + spec"] --> send(["/send"]):::cmd
+    build --> proof
+    implement --> proof["Proof: screenshots,<br/>or change + proof line"] --> review["Code review:<br/>standards + spec"] --> send(["/send"]):::cmd
     send --> ship["Commit, rebase, lint,<br/>test, push"] --> pr["Pull request"]
     pr --> merge{"I merge"}:::gate
 

@@ -35,6 +35,12 @@ The proof is the check closest to the ticket's acceptance criteria: the command 
 
 **Done when:** both lines are sent, and the proof line holds a result you saw in this session.
 
+## Review
+
+When the visual check saved screenshots, the `code-review` call that follows adds to its Spec sub-agent's prompt the absolute path of each PNG and this brief: "Read every screenshot and compare it with the spec and its attached prototype. Report what a screen shows that the spec did not ask for, lacks, or gets wrong, naming the file."
+
+A screenshot finding is fixed like a finding of the visual check: step 4, then step 5 for that screen.
+
 ## Report
 
 The session's last message, after `code-review`, lists the screens and widths checked and those not checked with the reason, or repeats the two lines.

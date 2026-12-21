@@ -55,7 +55,8 @@ flowchart TD
         spec["to-spec"]:::pocock --> seams{"Seams OK?"}:::gate
         seams --> tickets["to-tickets"]:::pocock --> breakdown{"Breakdown OK?"}:::gate
         breakdown --> implspec["implement-spec<br/>test-first, one subagent<br/>per frontier ticket"]:::pocock
-        implspec --> review["code-review<br/>standards + spec"]:::pocock
+        implspec --> buildproof["Proof: a screenshot per screen and width<br/>with one sentence each,<br/>or two lines: change, proof"]
+        buildproof --> review["code-review<br/>standards + spec;<br/>spec also reads the screenshots"]:::pocock
     end
 
     diagnose --> proof["Proof: a screenshot per screen and width<br/>with one sentence each,<br/>or two lines: change, proof"]
