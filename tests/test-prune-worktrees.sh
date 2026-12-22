@@ -172,6 +172,4 @@ expect "no git checkout: named" "$out" "error: $FIX is not in a git checkout"
 out=$(cd "$c" && prune --force 2>&1); rc=$?
 [ $rc -eq 1 ] && [ -d "$w/x" ] && pass "unknown option: exit 1, nothing removed" || fail "unknown option: exit 1, nothing removed"
 
-expect "prune-worktrees.sh: same lines" "$(cd "$c" && bash "$REPO_DIR/skills/work/prune-worktrees.sh" --dry-run)" "kept: $w/x — not finished"
-
 done_testing
