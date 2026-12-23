@@ -93,12 +93,12 @@ Load `grilling`, with these changes:
 
 ## 4. Spec and tickets
 
-1. Load `to-spec`. The interview already happened and the seams are agreed: go straight to writing. Publish to the tracker with labels `ready-for-agent` and `build-from-phone` (create a missing label).
+1. Load `to-spec`. The interview already happened and the seams are agreed: go straight to writing. Publish to the tracker with labels `ready-for-agent` and `build-from-phone` (create a missing label). Then **claim** the spec issue, so no other session and no nightly build starts it: `bash ${CLAUDE_SKILL_DIR}/claim.sh take <owner>/<repo> <n>`. A `stop:` line → another session has it: ask Quinn whether to go on. The claim stays until the issue closes.
 2. Load `to-tickets` with the spec issue. When an open issue from step 2 already covers a slice, reuse it as that ticket: make it a sub-issue and add the blocking edges, instead of filing a second issue. Present the breakdown spoken: one line per ticket with its blockers, then one question asking whether it is right.
 
 3. File every vault bug from step 2 that no ticket covers as an issue labelled `bug` (create a missing label). Note each number for step 8.
 
-**Done when:** Quinn approved the breakdown, every ticket is a sub-issue of the spec issue, every blocking edge is set, and every vault bug has an issue.
+**Done when:** Quinn approved the breakdown, the spec issue is claimed, every ticket is a sub-issue of it, every blocking edge is set, and every vault bug has an issue.
 
 ## 5. Build
 

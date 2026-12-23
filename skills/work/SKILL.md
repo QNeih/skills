@@ -86,7 +86,7 @@ Read the ticket's place from Find's data, as the board file's **States** says:
 
 Unless it stopped, then the board file's **Claim**, where it has one. No assignee change on any board.
 
-**Done when:** the ticket is in its `progress` state or was already started, or a stop says why not, or it is reported as could not fix, with its cause.
+**Done when:** the ticket is in its `progress` state or was already started, and the board file's **Claim** has run where it has one; or a stop says why not, or it is reported as could not fix, with its cause.
 
 ## 4. Branch (git only)
 
@@ -185,6 +185,6 @@ Then start the route in this session, with the `ticket.md` path as its input. **
   The session's last message follows `PROOF.md` › Report.
 - `/grill-with-docs` ends, once Quinn confirms the shared understanding and the ticket needs code, by writing the decisions into `ticket.md`'s `## Decisions` section (one line each, in the format the section's placeholder in `${CLAUDE_SKILL_DIR}/TICKET-TEMPLATE.md` names; `/send` copies them into the brain and refuses a line without both labels), setting `Status: ready-for-agent` and `Next: /implement`, then starting `/implement` as above: the sub-agent knows only `ticket.md`, so every decision is in it first.
 - `/build` → the Skill tool `build`.
-- `needs-info` → print the questions for the reporter and stop.
+- `needs-info` → the board file's **Release**, where it has one, then print the questions for the reporter and stop.
 
 **Done when:** the route line is printed and the route has started, or `needs-info` stopped with its questions.

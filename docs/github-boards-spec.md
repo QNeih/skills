@@ -5,7 +5,7 @@ A GitHub project's tickets are the issues of its code repo, with no Project and 
 ## Model
 
 - **Project** `x` = one code repo. Its main checkout is `<projects root>/x` (flat) or `<projects root>/x/x` (nested, in a project folder of the same name). The project's name is the checkout folder's name.
-- **Board** = the code repo's issues (`board: issues`). A ticket counts as taken when its ticket branch exists, in the checkout or on origin; `tickets.sh list` leaves it out and prints `taken: <n> <branch>`. Legacy: `board: github` is a GitHub Project (v2) linked to the code repo, titled `<name> (<KEY>)`, e.g. `skills (SKL)`.
+- **Board** = the code repo's issues (`board: issues`). A ticket counts as taken when it carries the claim label `in-progress` or its ticket branch exists, in the checkout or on origin; `tickets.sh list` leaves it out and prints `taken: <n> <branch>` or `taken: <n> in-progress`. Legacy: `board: github` is a GitHub Project (v2) linked to the code repo, titled `<name> (<KEY>)`, e.g. `skills (SKL)`.
 - **Ticket** = issue in the code repo. `<n>` is the issue number.
 - **Id** = `<KEY>-<n>` when the board has a key (`SKL-12`), else `<n>`, shown as `#<n>`. Branches are `feature/<id>`, `bugfix/<id>`, `hotfix/<id>`; a ticket is shown as `<id> · <title>`.
 - **Ref** = `<repo>#<n>`, the form a PR's `Closes` line uses.
@@ -42,7 +42,7 @@ Copies of one script are identical in every skill that carries it; `tests/shared
 | --- | --- |
 | Board step (`BOARD.md`) | No board yet → asks where the tasks are managed; `issues` → `board.sh create --issues`; `github` (a Project) → `board.sh create`, then asks for a key when the board has none; the settings file is published with `settings.sh publish` (committed on the default branch and pushed). |
 | `/work` pick | `tickets.sh list`: without a Project the open issues with no ticket branch, with one the `Todo` items; without an open blocker, `urgent` label first, then lowest number. |
-| `/work` claim | The branch is cut; the branch is the mark. With a Project: Status → In Progress. No assignee. |
+| `/work` claim | `claim.sh take` sets the label `in-progress`, then the branch is cut. With a Project: Status → In Progress. No assignee. |
 | `/work` branch | Name from the labels (`bug`, `hotfix`) and the id. Nothing stored on the ticket. |
 | `/work` import | Issue body and comments into `ticket.md`. |
 | `/ticket` | Conventions from `tickets.sh recent` (the five newest issues), then `tickets.sh show` on each. `tickets.sh create`: issue in the code repo, labels, blocked-by for Needs, added to the Project. |

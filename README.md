@@ -76,7 +76,7 @@ The flow is built on Matt Pocock's skills.
       npx skills add 'mattpocock/skills#153fc1b93de6584562765cdce299324e1ff9e661' -g -a claude-code -s resolving-merge-conflicts
 
 These skills are written for my setup and meant to be read and adapted. They expect:
-a board per project, named in the repo's `.claude/project.md`: the code repo's issues alone (a ticket counts as taken when its ticket branch exists, [ADR 0010](docs/adr/0010-a-github-repos-tickets-are-plain-issues.md)), or Jira,
+a board per project, named in the repo's `.claude/project.md`: the code repo's issues alone (a ticket counts as taken when a session claimed it with the label `in-progress` or its ticket branch exists, [ADR 0011](docs/adr/0011-a-claim-label-marks-an-issue-in-work.md)), or Jira,
 an Obsidian vault (the brain, for `/wiki`),
 `gh`, the Jira MCP server and `acli` where a project uses Jira,
 and the `sentry` CLI where it uses Sentry.

@@ -6,6 +6,7 @@ A skill is text a model follows, and a model that reads or writes a file format 
 - `ticket-files.sh`: the ticket header and the ticket files.
 - `worktree.sh`: a ticket worktree from its first branch to its removal.
 - `tickets.sh`: every `gh` call on a ticket of a GitHub board.
+- `claim.sh`: the claim on a GitHub issue, the label `in-progress`.
 - `project.sh`: which project a folder belongs to, its layout and its board.
 - `origin.sh`: the URL of a checkout's origin: its host, the owner and repo in its path, and whether the host is GitHub.
 - `checkout.sh`: which folder is a project's main checkout, and the root of the work tree a folder is in.

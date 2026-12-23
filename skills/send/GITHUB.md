@@ -1,6 +1,6 @@
 # GitHub board
 
-The board is a GitHub Project linked to the project's code repo; a ticket is an issue in that repo, and `<n>` is its issue number. With `board: issues` there is no Project: the board is the repo's issues alone, and `tickets.sh` handles the difference. `/send` reads Move, File and Link; `/work` reads every section. Every call goes through `${CLAUDE_SKILL_DIR}/tickets.sh`, run from inside the project: `T="bash ${CLAUDE_SKILL_DIR}/tickets.sh"`.
+The board is a GitHub Project linked to the project's code repo; a ticket is an issue in that repo, and `<n>` is its issue number. With `board: issues` there is no Project: the board is the repo's issues alone, and `tickets.sh` handles the difference. `/send` reads Move, File, Link and Release; `/work` reads every section. Every call goes through `${CLAUDE_SKILL_DIR}/tickets.sh`, run from inside the project: `T="bash ${CLAUDE_SKILL_DIR}/tickets.sh"`.
 
 - **Id** `<id>`: `<KEY>-<n>` when the lookup prints `key:` (`SKL-12`), else `<n>`. `$T` takes either form and prints `<n>`.
 - **Ref**: `<repo>#<n>` (`<repo>` is the lookup's `repo:`), the form a PR's `Closes` line uses.
@@ -58,11 +58,27 @@ After a merge on send, the PR's base decides:
 - The repo's default branch (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`) → the merge closed the ticket: no move.
 - Another base (for example `develop`): `Closes` does not fire. Move the ticket to its `done` state with the comment `Merged in <PR url>`.
 
+## Claim
+
+Only with `board: issues`; a Project's status already shows the ticket is taken. The label `in-progress` keeps every other session and the nightly build off the issue:
+
+```bash
+bash ${CLAUDE_SKILL_DIR}/claim.sh take <repo> <n>
+```
+
+- `claim: <n>` → the ticket is this session's.
+- `stop: <n> is claimed since <time>` → tell Quinn since when, and ask whether to take it over: the other session may still be building, or may have died. Yes → go on, the label is already there. No, or nobody there to answer → stop.
+- `error:` → report it as could not fix, and go on.
+
+## Release
+
+Only with `board: issues`: `bash ${CLAUDE_SKILL_DIR}/claim.sh release <repo> <n>`. It prints `released: <n>`, or `claim: none` when there was no claim. `error:` → report it as could not fix.
+
 ## Pick
 
-`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues without a ticket branch), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. The ranked list shows them as `<id> · <title>`; without a key, `#<n> · <title>`.
+`$T list` prints the unblocked `Todo` tickets (with `board: issues`, the open issues without a ticket branch or a claim), urgent first, then lowest number: one line each, `<n>`, labels and title tab-separated. The ranked list shows them as `<id> · <title>`; without a key, `#<n> · <title>`.
 
-With `board: issues` it also prints one `taken: <n> <branch>` line on stderr for each open issue it left out because that branch exists. Name those under the ranked list as taken, with their branch; they are not offered.
+With `board: issues` it also prints one `taken: <n> <branch>` line on stderr for each open issue it left out because that branch exists, or `taken: <n> in-progress` for a claimed one without a branch. Name those under the ranked list as taken, with their branch or as claimed; they are not offered.
 
 Nothing listed → say so and ask which ticket; wait for the answer.
 

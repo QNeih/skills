@@ -240,6 +240,11 @@ git branch feature/2
 git branch feature/PRV-7
 expect "issues: with a key, the branch that counts carries the key" "$(t list 2>&1 >/dev/null)" "taken: 7 feature/PRV-7"
 
+fixture_project_flat claimed 'board: issues' 'repo: QuinnNei/claimed'
+cd "$PROJECTS_ROOT/claimed" || exit 1
+gh_can 'issue list --repo QuinnNei/claimed --state open -L 200 --json number,title,labels' '[{"number":4,"title":"Claimed","labels":[{"name":"in-progress"}]}]'
+expect "issues: list leaves out a claimed ticket and names it" "$(t list 2>&1)" "taken: 4 in-progress"
+
 fixture_project_flat lone 'board: issues'
 cd "$PROJECTS_ROOT/lone" || exit 1
 err=$(t list 2>&1) && fail "issues without a repo: fails" || expect "issues without a repo: says so" "$err" "tickets.sh: $PROJECTS_ROOT/lone/.claude/project.md needs repo: the checkout has no origin"

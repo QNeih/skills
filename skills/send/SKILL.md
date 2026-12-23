@@ -231,9 +231,11 @@ The state is `leave` → don't move the ticket; report "move <ref> on the board 
 
 **Follow-ups on a close**: the ticket is moved to its `close` state (or that state is `leave`) → handle each one (step 4); with no PR, the lines go into the report only. The close or move failed → they are not handled: step 4 says where they go. That order keeps a second `/send` from filing one twice.
 
+**Release**, once the send has landed (step 2): the board file's **Release**, where it has one. The ticket branch on `origin`, or the closed ticket, shows from here on that the ticket is taken.
+
 **Status**, once the ticket is closed or moved: on a close `pr`, with `--as closed`; in `no-git` mode `pr`, with `--as done`.
 
-**Done when:** the ticket is in the state the mode names (after a merge on send, the state the board file's **Link** names), or the reason it isn't is reported; on a close, every follow-up is handled or, after a failed close, in the handoff.
+**Done when:** the ticket is in the state the mode names (after a merge on send, the state the board file's **Link** names), or the reason it isn't is reported; a landed send has run **Release** where the board file has one; on a close, every follow-up is handled or, after a failed close, in the handoff.
 
 ## 9. Decision note
 

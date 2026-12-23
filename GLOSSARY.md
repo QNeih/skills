@@ -5,7 +5,7 @@ Quinn's personal Claude Code skills: the ticket flow (`/ticket`, `/work`, `/send
 ## Language
 
 **Board**:
-A project's ticket list: the issues of the project's code repo (`board: issues`), with no GitHub Project and no board states; a ticket is taken when its ticket branch exists. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A `board: github` setting, a GitHub Project linked to the repo, is still read for a Project that exists. A project without a settings file has no board yet.
+A project's ticket list: the issues of the project's code repo (`board: issues`), with no GitHub Project and no board states; a ticket is taken when a session claimed it (the label `in-progress`) or its ticket branch exists. Construct uses Jira instead, and a project whose code lives on another host (e.g. Azure DevOps) uses that host's tracker. A `board: github` setting, a GitHub Project linked to the repo, is still read for a Project that exists. A project without a settings file has no board yet.
 _Avoid_: vault board, Kanban file, wiki board
 
 **Board file**:

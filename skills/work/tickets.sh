@@ -9,10 +9,10 @@ Wherever a ticket is named, <n>, #<n> and <KEY>-<n> (the board's key) all work; 
 Then list reads open issues, show prints an empty status, status changes nothing, create adds the
 issue to no Project; every other command works as on a Project. Nothing on such a board says a
 ticket is taken, so list leaves out an open issue whose ticket branch exists (feature/, bugfix/ or
-hotfix/ plus its id, in the checkout or on origin as last fetched) and names it on stderr as
-`taken: <n> <branch>`.
+hotfix/ plus its id, in the checkout or on origin as last fetched) or that carries the claim label
+(claim.sh), and names it on stderr as `taken: <n> <branch>` or `taken: <n> in-progress`.
   tickets.sh list                      unblocked To do tickets (board: issues, the open issues
-                                       without a ticket branch),
+                                       without a ticket branch or a claim),
                                        urgent first, then lowest number;
                                        one per line: <n> TAB <labels, comma-joined> TAB <title>
   tickets.sh recent [count]            the newest issues, open or closed, pull requests left out (default 5),
@@ -141,6 +141,7 @@ case $cmd in
     while IFS=$'\037' read -r n labels title; do
       if [ "$BOARD" = issues ]; then
         branch=$(ticket_branch "$n")
+        case ",$labels," in *,in-progress,*) branch=${branch:-in-progress} ;; esac
         if [ -n "$branch" ]; then echo "taken: $n $branch" >&2; continue; fi
       fi
       [ "$(blockers "$n" | jq '[.[] | select(.state == "OPEN")] | length')" = 0 ] &&
